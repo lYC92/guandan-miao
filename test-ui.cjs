@@ -7,7 +7,7 @@ server.listen(0,'127.0.0.1',async()=>{
  let browser
  try{
  const url='http://127.0.0.1:'+server.address().port
- browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
  let page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(3500)
  page.on('pageerror',err=>console.error(err))
@@ -36,6 +36,11 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.equal(await page.locator('dialog h2').textContent(),'喵教练提示')
  assert.match(await page.locator('.forecast').innerText(),/比较了/)
  await shot('coach-forecast')
+ await page.locator('.teamNote summary').click()
+ assert.equal(await page.locator('.teamNote tbody tr').count(),3)
+ assert.match(await page.locator('.teamNote').innerText(),/头游/)
+ assert(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+ await shot('coach-team')
  await click('close')
  await page.evaluate(()=>{
    let seed=74
@@ -113,7 +118,14 @@ server.listen(0,'127.0.0.1',async()=>{
   const timer=window.setTimeout
   window.setTimeout=(fn,t,...args)=>timer(fn,[850,1010,180].includes(t)?1:t,...args)
  })
- await off.goto(require('url').pathToFileURL(path.resolve('掼蛋喵-离线试玩.html')).href)
+ // Some managed browsers cannot navigate to file URLs. Serve the same
+ // bytes in memory and abort any requests the offline build tries to make.
+ const offline=path.resolve('掼蛋喵-离线试玩.html')
+ if(process.env.CHROME_PATH){
+   await off.route('**/*',route=>route.request().isNavigationRequest()
+     ?route.fulfill({path:offline,contentType:'text/html; charset=utf-8'}):route.abort())
+   await off.goto('http://127.0.0.1/offline.html')
+ }else await off.goto(require('url').pathToFileURL(offline).href)
 
  assert.equal(await off.locator('[data-go=profile],[data-go=friend],input').count(),0)
  await off.screenshot({path:'small.png',fullPage:true})

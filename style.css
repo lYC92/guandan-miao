@@ -754,6 +754,12 @@ button.primary:active:not(:disabled),.practice>.primary:active:not(:disabled),bu
 .twoPlays .mini{--cw:28px;--ch:42px;--dx:20px;--fs:15px}
 @media(max-width:400px){.twoPlays .mini{--cw:25px;--ch:38px;--dx:16px;--fs:14px}}
 
+.teamNote{font-size:13px;line-height:1.55;color:#c9ece3;margin:0 0 12px}
+.teamNote summary{cursor:pointer;color:var(--gold);font-weight:bold;padding:6px 0}
+.teamNote table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.teamNote th,.teamNote td{padding:5px 2px;text-align:center;border-bottom:1px solid #ffffff20}
+.teamNote th:first-child{text-align:left}
+.teamNote td:nth-child(2){color:var(--gold);font-weight:bold}
 .forecast{display:flex;align-items:center;gap:10px;background:#06352e;border:1px solid #ffffff16;border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.5;margin-bottom:12px}
 .forecast>span{flex:none;width:42px;height:42px}
 .forecast img,.forecast .pet{width:100%;height:100%;object-fit:contain}

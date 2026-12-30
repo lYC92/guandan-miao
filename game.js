@@ -217,16 +217,44 @@ const Game = (() => {
  }
  // The coach sees the same public table as the player. The opponents keep
  // their own difficulty settings. Evaluate the cost of the hand left behind.
- // Reconstruct only what this seat can see. Sampling is stable across a
- // redraw or a restored game. A pass on a partner's lead conveys no limit.
- function possibleHands(v,short,offset=0){
+ // A pass against a non-bomb rules out every bomb for the two training
+ // policies. Check that constraint without enumerating all legal moves.
+ function hasBomb(hand,t){
+   if(hand.length<4)return false
+   let wild=0,jokers=0
+   const counts=Array(13).fill(0),suits=[0,0,0,0]
+   for(const c of hand){
+     if(wildCard(c,t))wild++
+     else if(rank(c)>=13)jokers++
+     else{
+       counts[rank(c)]++
+       suits[suit(c)]|=1<<rank(c)
+     }
+   }
+   if(jokers===4||counts.some(n=>n+wild>=4))return true
+   if(hand.length<5)return false
+   for(const suitMask of suits){
+     const seq=(suitMask<<2)|(suitMask>>>11)
+     for(let i=0;i<10;i++){
+       let missing=31&~(seq>>>i)
+       if(!missing)return true
+       if(wild&&!(missing&(missing-1)))return true
+       missing&=missing-1
+       if(wild===2&&!(missing&(missing-1)))return true
+     }
+   }
+   return false
+ }
+ // Infer bounds only under the policy that implies them. A second model
+ // lets opponents decline a playable card. Neither can inspect the deal.
+ function possibleHands(v,short,offset=0,flexible=false){
    const players=[1,2,3].map(d=>(v.seat+d)%4)
    const free=new Set(deck())
    const fixed=[[],[],[],[]],caps=Array.from({length:4},()=>Array(15).fill(8))
    let seed=17+v.trump+offset
    const seen=c=>{free.delete(c);seed=(Math.imul(seed,31)+c)>>>0}
    v.hand.forEach(seen)
-   let last=null
+   let last=null,surprise=false
    const clues=[],noBomb=new Set()
    for(const e of v.events){
      if(!caps[e.seat])return null
@@ -235,7 +263,12 @@ const Game = (() => {
      // are already gone and cannot be in the current hand.
      if(!short)for(const c of e.cards){
        const i=power(rank(c),v.trump)
+       if(e.seat%2!==v.seat%2&&!caps[e.seat][i])surprise=true
        caps[e.seat][i]=Math.max(0,caps[e.seat][i]-1)
+     }
+     if(flexible&&e.seat%2!==v.seat%2){
+       if(e.cards.length)last=e
+       continue
      }
      // A lead also reveals skipped ranks. These two bot policies choose
      // the cheapest lead by value minus a size bonus (see suggest above).
@@ -244,7 +277,7 @@ const Game = (() => {
        const threshold=e.value-sizeBonus(e.cards.length)
        const limits=caps[e.seat]
        for(let i=0;i<15;i++)for(let n=1;n<=3;n++)
-         if(i-sizeBonus(n)<threshold)limits[i]=Math.min(limits[i],n-1)
+         if(i-sizeBonus(n)<threshold||v.level===0&&i-sizeBonus(n)===threshold&&n>e.cards.length)limits[i]=Math.min(limits[i],n-1)
      }
      if(last&&e.round===last.round&&e.seat!==v.seat&&last.seat%2!==e.seat%2){
        // At these levels the other cats play the lowest beating group
@@ -299,7 +332,7 @@ const Game = (() => {
        }
        if(!failed){
          for(const p of players)hands[p].sort(order)
-         if([...noBomb].some(p=>hands[p].length>=4&&climbs(hands[p],null,false,v.trump)[0]?.bomb))continue
+         if([...noBomb].some(p=>hasBomb(hands[p],v.trump)))continue
          if(!short&&attempt<5&&players.some(p=>{
            const wilds=hands[p].filter(c=>wildCard(c,v.trump)).length
            if(!wilds)return false
@@ -315,10 +348,208 @@ const Game = (() => {
        }
      }
    }
-   return {sample,clues}
+   return {sample,clues,surprise}
  }
- // Compare the same hypothetical deals for all candidates. Reuse each
- // seat's legal groups across branches, then apply its actual bot policy.
+ // Every physical card in a sampled hand fits in a 27-bit mask. Compile
+ // the legal patterns once, then refill their ranks as cards leave.
+ // The continuation policy uses only that seat's cards and public facts.
+ // It approximates future decisions. Only moves() proposes actual plays.
+ const TABLE=0,SELF=1,CAUTIOUS=2,ASSERTIVE=3
+ function rolloutHand(hand,t,level,style){
+   const bits=Array(15).fill(0),colors=[0,0,0,0],powerAt=[]
+   let wild=0
+   for(let i=0;i<hand.length;i++){
+     const c=hand[i]
+     powerAt.push(power(rank(c),t))
+     if(wildCard(c,t))wild|=1<<i
+     else{
+       bits[rank(c)]|=1<<i
+       if(rank(c)<13)colors[suit(c)]|=1<<i
+     }
+   }
+   const patterns=climbs(hand,null,false,t).map(a=>{
+     const n=a.cards.length
+     const color=a.type==='同花顺'?colors[suit(a.cards.find(c=>!wildCard(c,t)))]:-1
+     const slots=a.as.map(r=>bits[r]&color)
+     const cost=(a.bomb?50:0)+a.value-(level?0:n*.001)
+     return {...a,n,slots,cost,lead:cost-(level?7*n:Math.min(n,3)),
+       canWild:a.type!=='四王炸'&&(n>1||a.as[0]===t)}
+   })
+   function fill(a,mask){
+     let used=0
+     for(let i=0;i<a.n;i++){
+       const slot=a.slots[i]
+       let available=slot&mask&~used
+       if(!available&&a.canWild&&a.as[i]<13)available=wild&mask&~used
+       if(!available)return 0
+       used|=available&-available
+     }
+     return used
+   }
+   const cache=new Map()
+   const cost=(i,n)=>!n?0:n>=4?-.68-.08*(n-4):1.16-.035*i-.125*Math.max(0,i-8)-.14*(n-1)
+   function evaluate(mask,size){
+     const bucket=Array(15).fill(0),rows=[]
+     for(let m=mask;m;m&=m-1)bucket[powerAt[31-Math.clz32(m&-m)]]++
+     const groups=new Set()
+     for(const a of patterns){
+       if(a.n>size)continue
+       const used=fill(a,mask)
+       if(!used)continue
+       groups.add(used)
+       let score=0
+       for(let m=used;m;m&=m-1){
+         const i=powerAt[31-Math.clz32(m&-m)]
+         score+=cost(i,bucket[i])-cost(i,--bucket[i])
+         if((m&-m)&wild)score-=.64
+       }
+       for(let m=used;m;m&=m-1)bucket[powerAt[31-Math.clz32(m&-m)]]++
+       const control=a.bomb?1:Math.min(.98,.04*a.value+.115*Math.max(0,a.value-8)+.09*(a.n-1))
+       rows.push({a,used,score,control})
+     }
+     for(const r of rows){
+       const left=size-r.a.n
+       r.last=groups.has(mask^r.used)||left>0&&left<=10&&patterns.some(a=>a.n===left&&fill(a,mask^r.used))
+     }
+     cache.set(mask,rows)
+     return rows
+   }
+   return (mask,size,best,friendly,danger)=>{
+     let pick=null,play=0
+     if(style!==TABLE){
+       let high=best?(danger<=3?-2:.06):-Infinity
+       for(const {a,used,score,control,last} of cache.get(mask)||evaluate(mask,size)){
+         if(!beats(a,best))continue
+         if(a.n===size)return {pick:a,play:used}
+         if(friendly&&!last)continue
+         let gain=score+a.n*(best ? .08 : .23)-control*.52
+         if(last)gain+=.8+control*4
+         else if(a.bomb)gain-=best?(danger<=4?-1:2):1
+         if(a.n===danger)gain-=4*(1-control)
+         if(best&&danger<=3)gain+=control*1.6
+         if(style===CAUTIOUS&&best&&danger>4)gain-=a.bomb?2:control*.65
+         if(style===ASSERTIVE&&best)gain+=.5+control*(danger<=6?2.5:1)
+         if(gain>high){high=gain;pick=a;play=used}
+       }
+     }else{
+       let low=Infinity
+       for(const a of patterns){
+         if(a.n>size||!beats(a,best))continue
+         const score=best?a.cost:a.lead
+         if(a.n!==size&&(friendly||score>=low))continue
+         const used=fill(a,mask)
+         if(!used)continue
+         pick=a;play=used
+         if(a.n===size)break
+         low=score
+       }
+     }
+     return {pick,play}
+   }
+ }
+ function simulatePlans(v,model,plans,tries){
+   const seat=v.seat,mate=(seat+2)%4,t=v.trump
+   const own=rolloutHand(v.hand,t,v.level,SELF)
+   const masks=v.counts.map(n=>(1<<n)-1)
+   for(const row of plans)row.mask=row.a.cards.reduce((m,c)=>m|(1<<v.hand.indexOf(c)),0)
+   const flexible=possibleHands(v,false,1027,true)
+   // Keep both opponent policies fixed for a sample, including across
+   // alternatives. The partner stays on the table's original difficulty.
+   // Three of every four draws assume the table policy. If a later
+   // public play contradicts its rank bounds, use only the flexible models.
+   const styles=[TABLE,CAUTIOUS,ASSERTIVE]
+   const samples=[0,0,0]
+   for(let i=0;i<tries;i++){
+     const mode=i%4!==3&&!model.surprise?0:1+((i>>2)%2)
+     const hands=(mode?flexible:model).sample()
+     if(!hands)continue
+     samples[mode]++
+     const policies=hands.map((h,p)=>p===seat?own:rolloutHand(h,t,v.level,p===mate?TABLE:styles[mode]))
+     for(const row of plans){
+       const h=masks.slice(),sizes=v.counts.slice()
+       let p=seat,best=v.best,leader=best?.seat,action=row.a,used=row.mask,turns=0,first=null
+       while(true){
+         if(used){
+           if(sizes[p]===action.cards.length){
+             if(p===mate&&!turns)row.mateNext++
+             if(p%2===seat%2){row.win++;row.wins[mode]++}
+             else row.lose++
+             break
+           }
+           h[p]^=used
+           sizes[p]-=action.cards.length
+           best=action;leader=p
+         }
+         p=(p+1)%4
+         if(p===leader)best=null
+         if(p===seat){
+           if(!turns&&!best)row.lead++
+           turns++
+         }
+         const danger=Math.min(sizes[(p+1)%4],sizes[(p+3)%4])
+         const move=policies[p](h[p],sizes[p],best,best&&leader%2===p%2,danger)
+         action=move.pick;used=move.play
+         if(action&&!first&&p!==mate&&!turns){
+           first={seat:p,type:action.type,opening:!best}
+           const k=p+action.type+first.opening
+           const rec=row.replies.get(k)||{...first,n:0}
+           rec.n++;row.replies.set(k,rec)
+         }
+       }
+     }
+   }
+   return samples
+ }
+ // Paired counterfactuals through first place, the team win condition.
+ function teamForecast(v,choices,base){
+   if(!choices.length||choices.length===1&&!v.best)return
+   const model=possibleHands(v,false)
+   if(!model)return
+   const mate=(v.seat+2)%4
+   const list=choices.slice().sort((x,y)=>y.value-x.value)
+   const plans=[]
+   function include(row){
+     if(!row||plans.some(p=>p.a===row.a))return
+     plans.push({...row,wins:[0,0,0],mateNext:0,lose:0,win:0,lead:0,replies:new Map()})
+   }
+   const distinct=new Map()
+   for(const row of list){
+     const {type,value,bomb}=row.a,key=type+':'+value+':'+bomb
+     if(!distinct.has(key))distinct.set(key,row)
+   }
+   const unique=[...distinct.values()]
+   unique.slice(0,7).forEach(include)
+   if(!v.best)include(unique.find(r=>r.a.type==='单张'&&r.a.value<5))
+   if(v.best&&v.best.type==='单张')include(unique.find(r=>r.a.type==='单张'&&r.a.value>=12))
+   if(!v.best){
+     for(const type of ['单张','对子','三带二','顺子','连对','钢板'])include(unique.find(x=>x.a.type===type))
+   }
+   for(const row of [unique.find(x=>x.a.bomb),unique.find(x=>x.force>=.8&&!x.a.bomb)]){
+     include(row)
+   }
+   if(v.best)include({a:{type:'过',cards:[]},value:base})
+   if(plans.length<2)return
+   const samples=simulatePlans(v,model,plans,v.hand.length>=17?32:v.hand.length>=10?48:80)
+   const count=samples.reduce((a,b)=>a+b,0)
+   if(!count)return
+   // Double weight for the known table policy. Penalize the largest
+   // shortfall to a model's best candidate, shrinking small-sample gaps
+   // toward zero. This compares actions, not clairvoyant lines of play.
+   const bestWins=samples.map((_,i)=>Math.max(...plans.map(p=>p.wins[i])))
+   for(const row of plans){
+     const regret=Math.max(...samples.map((n,i)=>(bestWins[i]-row.wins[i])/(n+4)))
+     const rate=(row.win+row.wins[0])/(count+samples[0])
+     row.adjusted=row.value+(v.hand.length>=17?18:v.hand.length>=10?30:50)*(.88*rate-.12*regret)
+   }
+   plans.sort((a,b)=>b.adjusted-a.adjusted)
+   const [chosen,other]=plans
+   const expected=[...chosen.replies.values()].sort((a,b)=>b.n-a.n)[0]
+   const risk=plans.find(r=>r.a.type!==chosen.a.type&&r.lose>chosen.lose+count*.25)
+   return {chosen,read:{count,alternatives:plans.length,lead:chosen.lead,win:chosen.win,lose:chosen.lose,
+     expected,avoid:risk?.a.type,clue:model.clues.findLast(c=>c.seat!==mate&&v.counts[c.seat]),
+     horizon:v.hand.length,team:{samples,wins:chosen.wins,alternative:other.a,otherWins:other.wins,
+       mateNext:chosen.mateNext,otherMateNext:other.mateNext}}}
+ }
  function forecast(v,choices,base,short=false,duel=false){
    if(!choices.length||choices.length===1&&!v.best)return
    const model=possibleHands(v,short,duel?1027:0)
@@ -422,7 +653,7 @@ const Game = (() => {
    return {chosen,read:{count,alternatives:plans.length,lead:chosen.lead,win:chosen.win,lose:chosen.lose,
      expected,avoid:risk?.a.type,clue:model.clues.findLast(c=>c.seat!==mate&&v.counts[c.seat]),horizon}}
  }
- function plan(v,lookAhead,short,record){
+ function plan(v,lookAhead,short,record,team=false){
    const {hand,trump:t,best:b,counts}=v
    if(pending(v)){
      const cards=returnable(v)
@@ -497,10 +728,10 @@ const Game = (() => {
      const close=last&&(a.bomb||force>=.8)
      const block=foes.some(n=>threatens(a,n))
      const risk=block?(1-force)*3.6:0
-     // A partner with the lead usually deserves a pass. Intervene only
-     // for a controlled finish or an exposed last-card threat.
+     // Only consider overtaking a partner cheaply and with room to spare,
+     // except for a controlled finish or an exposed last-card threat.
      const exposed=own&&block&&a.cards.length<=2&&force>.7&&strength(b)<.7
-     if(own&&(!counts[mate]||(!close&&!exposed)))continue
+     if(own&&(!counts[mate]||(!close&&!exposed&&(!team||counts[mate]<=3||a.bomb||a.value>10))))continue
      let value=-estimate(h)+force*(b ? .23 : -.08)+(b ? .085 : .23)*a.cards.length-risk
      if(large&&a.cards.some(c=>protectedCards.has(c))&&!a.bomb)value-=.64
      if(last)value+=.68+force*3.15+(close?2:0)+(a.type==='四王炸'?10:0)
@@ -514,12 +745,19 @@ const Game = (() => {
      if(!last&&!a.bomb&&b)value-=a.value*.035
      if(b&&danger<=3)value+=force*1.9
      if(!b&&counts[mate]&&counts[mate]<=2&&threatens(a,counts[mate])&&!block)value+=(1-force)*1.3
+     if(team&&!last&&danger>=4){
+       if(b&&!a.bomb)value+=.17-force*.75
+       if(!b&&!a.bomb)value-=force
+       if(b&&a.bomb)value-=1.35
+     }
+     if(own&&!close&&!exposed)value-=2
      const row={a,value,last,block,force}
      choices.push(row)
      if(!best||value>best.value)best=row
    }
    if(!best)return pass('搭档暂时最大，先让他继续领出。')
-   const prediction=lookAhead ? forecast(v,choices,-now+(danger<=6?-.18:.02),short) : null
+   const passValue=-now+(danger<=6?-.18:.02)
+   const prediction=team?teamForecast(v,choices,passValue):lookAhead?forecast(v,choices,passValue,short):null
    if(record&&prediction){
      record.row=prediction.chosen
      record.canFinish=choices.some(row=>row.last)
@@ -527,12 +765,16 @@ const Game = (() => {
    if(prediction){
      if(!prediction.chosen.a.cards.length){
        const keep=pass(own?'让搭档先走。':best.a.bomb?'先留住炸弹，等更好的机会。':'这手先过，保留组合等下一轮。')
+       const info=prediction.read.team
+       if(info&&info.mateNext>info.otherMateNext+prediction.read.count*.2)
+         keep.why='搭档只剩 '+counts[mate]+' 张。先过，给他直接接走的机会。压高可能把他也挡住。'
        if(best.a.bomb)keep.savedBomb=best.a
        return {...keep,read:prediction.read}
      }
      best=prediction.chosen
    }
    const {a,value,last,block,force}=best
+   if(!prediction&&own&&!last&&!block)return pass('搭档暂时最大，先让他继续领出。')
    if(!prediction&&b&&!own&&!last&&danger>3&&value+now<(danger<=6?-.18:.02)){
      const keep=pass(a.bomb?'现在用炸弹，抢回牌权后仍难收尾。等对手接近走完再拦。':'硬跟会损失手里的组合或大牌，先过，等合适的牌型再接。')
      if(a.bomb)keep.savedBomb=a
@@ -540,11 +782,12 @@ const Game = (() => {
    }
    let why
    if(last)why=(a.type==='四王炸'?'四王炸谁也压不住，接着':a.bomb?'先炸。没人压住，就':'没人压住，就')+'用'+last.type+'走完剩下的 '+last.cards.length+' 张。'
+   else if(own&&!block)why='搭档还有 '+counts[mate]+' 张。这里可以接过牌权，争取下轮给他送牌。'
    else if(own)why='对手只剩 '+a.cards.length+' 张，可能接走搭档这手。主动抬高点数，先拦一下。'
    else if(block&&a.cards.length<=2)why='对手只剩 '+a.cards.length+' 张，尽量抬高点数，别让他轻松走完。'
    else if(danger===1&&a.cards.length>1)why='对手只剩一张，打组合让他接不了。'
    else if(a.type==='炸弹'&&a.bomb>=5&&!rest(hand,a).some(c=>rank(c)===a.as[0]))why='把同点数的牌一起炸出去，少留一张散牌，争取下轮先出。'
-   else if(a.bomb)why='对手还剩 '+danger+' 张，趁现在抢回出牌权，下一轮就能主动选牌型。'
+   else if(a.bomb)why='牌最少的对手还剩 '+danger+' 张，趁现在抢回出牌权，下一轮就能主动选牌型。'
    else if(!b&&counts[mate]===a.cards.length&&counts[mate]<=2)why='搭档还剩 '+counts[mate]+' 张，试着送他一手好接的牌。'
    else if(a.cards.length===1&&top(a.value,1))why='根据已经打过的牌，外面没有更大的单张了。拿回牌权还要防炸弹。'
    else if(b&&force>.65)why='主动压高，争取下一轮自己领出，不让对手一直带着走。'
@@ -553,6 +796,9 @@ const Game = (() => {
    return {...a,why,followUp:last||null,read:prediction?.read}
  }
  function coach(v,lookAhead=true){
+   // Once someone is out, retain the grade/finish search with 接风.
+   if(lookAhead&&!v.done.length&&v.level<2&&v.counts.every(n=>n>0&&n<=27))
+     return plan(v,true,false,null,true)
    const deep={},quick={}
    const b=plan(v,lookAhead,false,deep)
    if(!deep.row)return b

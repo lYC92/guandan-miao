@@ -518,6 +518,19 @@ function coachCards(a){
  const hand=(title,play)=>'<div><b>'+title+' · '+play.type+'</b>'+mini(play.cards)+'</div>'
  return '<div class="twoPlays">'+hand('先出',a)+'<span>→</span>'+hand('收尾',a.followUp)+'</div>'
 }
+function teamNote(team){
+ if(!team)return ''
+ const {samples,wins,alternative,otherWins,mateNext,otherMateNext}=team
+ const names=['按本桌打法','留牌等机会','积极抢牌权']
+ const rows=samples.map((n,i)=>n?'<tr><th scope="row">'+names[i]+'</th><td>'+wins[i]+' / '+n+'</td><td>'+otherWins[i]+' / '+n+'</td></tr>':'').join('')
+ const total=samples.reduce((a,b)=>a+b,0)
+ const support=mateNext!==otherMateNext?'<div>再轮到你之前，搭档能走完的次数为 '+mateNext+' 比 '+otherMateNext+'（共 '+total+' 副）。</div>':''
+ const other=alternative.cards.length?'出'+moveTitle(alternative):'过牌'
+ return '<details class="teamNote"><summary>换个对手，还这样打吗？</summary>'+
+   '<div>另一招是'+other+'。两招用同一批假设手牌，比较我方拿头游的次数。</div>'+
+   '<table><thead><tr><th>对手打法</th><th>建议</th><th>另一招</th></tr></thead><tbody>'+rows+'</tbody></table>'+support+
+   '<div>这些是模拟次数。建议更看重本桌打法，也会考虑剩余牌型和对手变招的风险。</div></details>'
+}
 function forecastNote(a){
  const r=a.read
  if(!r)return '<p>另外三家手里还有 '+G.remaining(v,14)+' 张大王、'+G.remaining(v,13)+' 张小王。'+(!G.remaining(v,14)?'小王已不怕更大的单张，但仍要防炸弹。':'留意这些牌由谁打出。')+'</p>'
@@ -536,7 +549,7 @@ function forecastNote(a){
    line='注意对手还剩几张，别送他走完。'
  }
  const evidence=r.duel?'<small class="recheck">也试过 '+(r.other.length?mini(r.other):'过牌')+'</small>':clue?'<small>'+nameAt(clue.seat)+'没接'+({单张:'单张',对子:'一对',三张:'三个'}[clue.type])+' '+G.ranks[clue.rank]+'</small>':''
- return '<div class="forecast"><span>'+avatar+'</span><div><b>'+(r.duel?'复算':'喵教练推演')+' · 比较了 '+r.alternatives+' 种出法</b>'+evidence+'<div>'+line+'</div></div></div>'
+ return '<div class="forecast"><span>'+avatar+'</span><div><b>'+(r.duel?'复算':'喵教练推演')+' · 比较了 '+r.alternatives+' 种出法</b>'+evidence+'<div>'+line+'</div></div></div>'+teamNote(r.team)
 }
 function explainChoice(){
  if(lessonStep>=0||G.pending(v)){

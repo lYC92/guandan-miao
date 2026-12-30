@@ -12,6 +12,12 @@
   <a href="#在电脑上试玩">电脑试玩</a>
 </p>
 
+## 换个对手，还这样打吗？
+
+初级点喵教练，中级先要提示。展开「换个对手，还这样打吗？」就能比较两招在不同对手打法下，自己或搭档先走完的次数。出牌、过牌和对手留大牌的可能性都会影响建议。推演只用公开信息和自己的手牌。
+
+[看一局让牌实例、团队策略和同牌测试](review/team.md)
+
 ## 🐾 大橘出了对 A，你要压吗？
 
 这副打 2。你先出对 J，三花跟了对 Q，大橘用对 A 压住，蓝猫过了。轮到你，手里正好有一对 2。
@@ -100,6 +106,7 @@ node server.cjs
 node test.cjs
 node test-series.cjs
 node test-coach.cjs
+node test-team.cjs
 node test-room.cjs
 node test-memory.cjs
 ```
