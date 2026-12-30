@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lYC92/guandan-miao/releases/download/v1.1/GuandanMiao-v1.1.html"><strong>离线网页 v1.1</strong></a> ·
+  <a href="https://raw.githubusercontent.com/lYC92/guandan-miao/9103c8c6b2c0ff0de4735ef60b45a8aeab7017cd/GuandanMiao-v1.1.zip"><strong>离线网页 v1.1（ZIP）</strong></a> ·
   <a href="https://github.com/lYC92/guandan-miao/releases/download/v1.0/GuandanMiao-v1.0.apk"><strong>安卓下载 v1.0</strong></a> ·
   <a href="https://github.com/lYC92/guandan-miao/releases/latest">最新版本</a> ·
   <a href="掼蛋怎么玩.md">玩法说明</a> ·
@@ -25,7 +25,7 @@
 - 先选自己的牌再点「讲解」，可以比较两种打法。能跟牌时也可以看过牌的代价。
 - 在「全部记录」打开「逐手复盘我的出牌」。用上一手、下一手翻看当时的建议和实际后续。恢复升级赛时会按已保存的牌局重建当时的视角。
 
-下载上方离线网页，用浏览器打开即可。v1.1 发布的是网页和源码，v1.0 是此前发布的安卓安装包。网页与安卓应用的存档各自独立。
+下载上方 ZIP，解压后用浏览器打开 `GuandanMiao-v1.1.html` 即可。v1.1 发布的是网页和源码，v1.0 是此前发布的安卓安装包。网页与安卓应用的存档各自独立。
 
 ## 换个对手，还这样打吗？
 
