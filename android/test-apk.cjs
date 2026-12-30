@@ -1,8 +1,9 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),path.join(path.dirname(process.execPath),'..')]}))
-const apk='GuandanMiao-v1.1.apk'
-const body=execFileSync('tar.exe',['-xOf',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
+const windows=process.platform==='win32'
+const apk=process.argv[2]||'GuandanMiao-v1.1.apk'
+const body=execFileSync(windows?'tar.exe':'unzip',[windows?'-xOf':'-p',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
 const bytes=fs.readFileSync(apk)
 const arsc=bytes.indexOf('resources.arsc')-30
 assert.equal(bytes.readUInt32LE(arsc),0x04034b50)
@@ -10,7 +11,8 @@ assert.equal(bytes.readUInt16LE(arsc+8),0,'resources.arsc must be uncompressed')
 assert.equal((arsc+30+bytes.readUInt16LE(arsc+26)+bytes.readUInt16LE(arsc+28))%4,0)
 async function main(){
  // Mirror the offline WebView's media policy in the desktop test engine.
- const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
+ const executablePath=process.env.CHROME_PATH||(windows?'C:/Program Files/Google/Chrome/Application/chrome.exe':'/usr/bin/chromium')
+ const browser=await chromium.launch({executablePath,headless:true,args:['--autoplay-policy=no-user-gesture-required']})
  try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,offline:true})
   const page=await ctx.newPage()
@@ -107,6 +109,12 @@ async function main(){
   await page.setViewportSize({width:390,height:844})
   await click('why')
   assert.match(await page.locator('.forecast').innerText(),/比较了/)
+  assert.match(await page.locator('.coachSteps').innerText(),/为什么这样打[\s\S]+如果[\s\S]+接下来/)
+  assert.ok((await page.locator('.coachSteps .risk div').innerText()).trim())
+  await page.locator('.teamNote summary').click()
+  assert.match(await page.locator('.teamNote').innerText(),/我方拿头游/)
+  assert.equal(await page.locator('.teamNote tbody tr').count(),3)
+  console.log('APK coach reasoning, alternative risk and three opponent styles passed')
   await click('close')
   await click('select');await click('play')
   await page.waitForFunction(()=>v.turn===0&&v.events.length>=4)

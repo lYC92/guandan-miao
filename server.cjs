@@ -8,7 +8,8 @@ const server=http.createServer((req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('X-Frame-Options','DENY')
  if((req.method==='GET'||req.method==='HEAD')&&url==='/app.apk'){
-   const filename='GuandanMiao-v1.1.apk'
+   const coach='GuandanMiao-Coach-v1.1.1.apk'
+   const filename=fs.existsSync(path.join(__dirname,coach))?coach:'GuandanMiao-v1.1.apk'
    fs.readFile(path.join(__dirname,filename),(err,data)=>{
      if(err){res.writeHead(404).end();return}
      res.setHeader('Content-Type','application/vnd.android.package-archive')
