@@ -1,7 +1,7 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),path.join(path.dirname(process.execPath),'..')]}))
-const apk='GuandanMiao-1.5.0.apk'
+const apk='GuandanMiao-v1.0.apk'
 const body=execFileSync('tar.exe',['-xOf',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
 const bytes=fs.readFileSync(apk)
 const arsc=bytes.indexOf('resources.arsc')-30
@@ -76,6 +76,19 @@ async function main(){
   assert.equal(await back(),false)
   assert.ok(await page.evaluate(()=>[...document.images].every(i=>i.naturalWidth)))
   await click('rules');assert.equal(await back(),true)
+  await click('drill');await click('recall-start0')
+  for(let i=0;i<5;i++){
+   assert.equal(await page.locator('.recFace').count(),6)
+   await click('recall-hide')
+   assert.equal(await page.locator('.recBack').count(),6)
+   await click('recall-1');await click('recall-next')
+  }
+  assert.match(await page.locator('.recScore b').innerText(),/\d \/ 5/)
+  assert.equal(await back(),true)
+  await click('drill');await click('recall-start2')
+  assert.equal(await page.locator('.recTimer').count(),1)
+  assert.equal(await back(),true)
+  console.log('APK memory challenge, hidden cards, scoring and back passed')
   await click('sound')
   for(const i of [1,2,3]){
    await click('sample-'+i)

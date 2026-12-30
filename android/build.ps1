@@ -53,7 +53,7 @@ try {
     Invoke-BuildStep "$tools\zipalign.exe" @('-c','4',$apk)
     Invoke-BuildStep "$tools\aapt2.exe" @('dump','badging',$apk)
     Invoke-BuildStep "$tools\aapt2.exe" @('dump','permissions',$apk)
-    $out = Join-Path $project 'GuandanMiao-1.5.0.apk'
+    $out = Join-Path $project 'GuandanMiao-v1.0.apk'
     Copy-Item -LiteralPath $apk -Destination $out -Force
     Get-FileHash -LiteralPath $out -Algorithm SHA256 | Format-List
 } finally {

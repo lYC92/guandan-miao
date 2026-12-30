@@ -22,6 +22,7 @@ const cats=['我','三花','大橘','蓝猫']
 const nameAt=p=>p===v.seat?'你':cats[p]
 const face=cs=>cs.map(G.label).join(' ')||'过'
 const popup=(title,html,close=true)=>{
+ modal.classList.remove('memoryBox')
  modal.classList.toggle('quizCover',title.includes('回想一下'))
  modal.innerHTML='<div class="between"><h2>'+title+'</h2>'+(close?circle('close','close','关闭'):'')+'</div>'+html+'<div class="error" role="alert"></div>'
  if(!modal.open)modal.showModal()
@@ -678,34 +679,21 @@ function retry(){
  local=key.before;feedback='';modal.close();update()
 }
 let quiz
-function question(live){
+function tableQuestion(){
  const candidates=high.filter(r=>v.events.some(e=>e.cards.some(c=>G.rank(c)===r)))
- const r=live&&candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:14
+ const r=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:14
  const total=G.deck(mode).filter(c=>G.rank(c)===r).length
- if(live){
-  const own=v.hand.filter(c=>G.rank(c)===r).length
-  const left=G.remaining(v,r)
-  quiz={live,total,own,played:total-own-left,left,r}
-  ask()
- }else{
-   const d=G.deck(mode), sample=d.filter(c=>G.rank(c)<12).sort(()=>Math.random()-.5).slice(0,5)
-   const count=Math.floor(Math.random()*(total+1))
-   sample.push(...d.filter(c=>G.rank(c)===14).slice(0,count))
-   quiz={live,total,own:0,played:count,left:total-count,r}
-   popup('记牌挑战 · 先看牌','<p class="caption">只记 '+mark(14)+' 大王，自己手里没有。</p>'+faceup(sample.sort(()=>Math.random()-.5))+btn('ask','盖起来','primary'))
- }
-}
-function ask(){
- modal.classList.add('quizCover')
- const {r,total,own,live}=quiz
+ const own=v.hand.filter(c=>G.rank(c)===r).length
+ const left=G.remaining(v,r)
+ quiz={total,own,played:total-own-left,left,r}
  popup('记牌挑战 · 回想一下','<div class="key">'+mark(r)+' 总共 '+total+'　手里 '+own+'</div><h3>还有几张没见过？</h3>'+
  '<div class="choices">'+Array.from({length:total+1},(_,i)=>btn('answer-'+i,i+' 张')).join('')+'</div>')
 }
 function answer(n){
- const {total,own,left,played,r,live}=quiz
- const trace=live?v.events.filter(e=>e.cards.some(c=>G.rank(c)===r)).map(e=>'第 '+e.round+' 轮，'+nameAt(e.seat)+'出过 '+face(e.cards.filter(c=>G.rank(c)===r))).join('。'):''
+ const {total,own,left,played,r}=quiz
+ const trace=v.events.filter(e=>e.cards.some(c=>G.rank(c)===r)).map(e=>'第 '+e.round+' 轮，'+nameAt(e.seat)+'出过 '+face(e.cards.filter(c=>G.rank(c)===r))).join('。')
  const explanation=r===14&&left===0?'没有大王留在别人手上。若你有小王，单张就没人能压过它，但仍要防炸弹。':'先记大王、小王，再记级牌。记住还剩几张就够了，不用一开始就背整副牌。'
- popup(n===left?'记对了！':'再算一次就会了','<p>'+G.ranks[r]+'共 '+total+' 张，手里 '+own+' 张，打出 '+played+' 张。</p><h2 class="gold">'+total+' − '+own+' − '+played+' = '+left+' 张</h2><p>'+trace+'</p><p>'+explanation+'</p>'+btn(live?'close':'drill',live?'回牌桌':'再来一道','primary'))
+ popup(n===left?'记对了！':'再算一次就会了','<p>'+G.ranks[r]+'共 '+total+' 张，手里 '+own+' 张，打出 '+played+' 张。</p><h2 class="gold">'+total+' − '+own+' − '+played+' = '+left+' 张</h2><p>'+trace+'</p><p>'+explanation+'</p>'+btn('close','回牌桌','primary'))
 }
 document.addEventListener('click',e=>{
  const id=e.target.closest('[data-go]')?.dataset.go
@@ -749,9 +737,9 @@ document.addEventListener('click',e=>{
  case 'rules':rules();break
  case 'guide':guide();break
  case 'history':history();break
- case 'drill':question(false);break
- case 'memory':question(true);break
- case 'ask':ask();break
+ case 'drill':Memory.menu();break
+ case 'recall':Memory.go(arg);break
+ case 'memory':tableQuestion();break
  case 'answer':answer(Number(arg));break
  case 'summary':summary();break
  case 'retry':retry();break

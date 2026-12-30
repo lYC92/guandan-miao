@@ -764,3 +764,108 @@ button.primary:active:not(:disabled),.practice>.primary:active:not(:disabled),bu
 .forecast .recheck{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
 .forecast .recheck .mini{--cw:20px;--ch:31px;--fs:12px;--dx:13px}
 .forecast .recheck .pip{padding:2px 0 0 1px}
+
+/* Standalone memory challenge */
+dialog.memoryBox{width:min(94vw,435px);max-height:96dvh;padding:17px 16px 20px;background:radial-gradient(ellipse at 50% 0,#1a7063,#0d5148 54%,#0a423d);border:1px solid #97dcc3a8}
+.memoryBox .between:first-child{margin:0 0 10px}
+.memoryBox h2{font-size:19px}
+.memoryBox .circle{width:38px;height:38px}
+.recMenu,.recPlay,.recDone,.recLevels,.recReplay,.recField,.recFoot{display:grid;gap:12px}
+.recCoach,.recScore,.recStamps,.recTip,.recPrompt h3,.recPrompt strong,.recCards,.recPlayer{display:flex;align-items:center;justify-content:center;gap:10px}
+.recCoach,.recScore{gap:18px;font-size:18px;line-height:1.7;padding:6px 0}
+.recCoach .cat,.recScore .cat{width:84px;height:84px;filter:drop-shadow(0 5px 0 #032b3033)}
+.recLevel{display:grid;align-items:center;grid-template-columns:56px 1fr auto 16px;gap:10px;padding:13px 10px;border:1px solid #baffdf42;border-radius:18px;box-shadow:0 3px 0 #04372f;background:linear-gradient(110deg,#ffffff16,#d9ffdd08);text-align:left}
+.recEmblem{width:56px;height:56px;border-radius:50%;background:#ffdf98;box-shadow:inset 0 0 0 2px #fff7d8}
+.recLevel:nth-child(2) .recEmblem{background:#a4ead6}
+.recLevel:last-child .recEmblem{background:#b6d7ff}
+.recLevel b{font-size:18px}
+.recLevel .stars svg{height:17px;width:17px}
+.recLevel small,.recPrompt span:not(.mark),.recReplay>span{display:block;font-size:14px;color:#c2e8da}
+.recLevel>svg,.recBest,.recScore b{color:var(--gold)}
+.recBest{text-align:right;font-size:14px}
+.recProgress{display:flex;gap:5px;margin:0 0 13px}
+.recProgress i{height:5px;border-radius:8px;flex:1;background:#ffffff26}
+.recProgress .now{background:#ffda7a}
+.recProgress .hit{background:#71e6b1}
+.recProgress .miss{background:#ff9478}
+.recPlay,.recDone{text-align:center}
+.recPrompt{align-self:center;display:grid;gap:7px}
+.recPrompt h3{font-size:20px;line-height:1.5;gap:7px}
+.recPrompt .mark{min-width:27px;height:32px;font-size:20px}
+.recPrompt .mark svg{width:25px;height:25px}
+.recField{--cw:clamp(27px,8.55vw,36px);--ch:calc(var(--cw)*1.45);--fs:calc(var(--cw)*.55);gap:7px}
+.recRow{display:flex;align-items:center;padding:10px 6px;background:#002c2c70;border-radius:15px;border:1px solid #65c8ac3a;min-width:0}
+.recPlayer{font-size:14px;gap:5px;flex:none;width:25%}
+.recPlayer .pet{width:39px;height:39px}
+.recCards{flex:1;gap:clamp(3px,1.1vw,7px)}
+.recFace .pip{padding:2px 0;align-items:center;justify-content:center;letter-spacing:0}
+.recFace .pip .jewel{width:84%;height:auto}
+.recBack{display:grid;place-items:center;width:var(--cw);height:var(--ch);font:700 20px Georgia;color:#97dccf;background:repeating-linear-gradient(45deg,#287b77,#287b77 3px,#206c70 3px,#206c70 6px);border-radius:5px;border:2px solid #bde9d8;box-shadow:inset 0 0 0 2px #165652,0 2px 1px #06221f80}
+.recRow.found{border-color:#ffda7599;background:#f6cc5712}
+.recFace.match{border-radius:5px;box-shadow:0 0 0 2px #ffcf4b,0 0 10px #ffcb5299;transform:translateY(-3px)}
+.recField.result .recFace:not(.match){opacity:.53}
+.recMiss{color:#ffb692}
+.recFoot{align-self:center;gap:9px}
+.recTimer{border-radius:10px;background:#072e2a;overflow:hidden;height:6px;margin-top:4px}
+.recTimer i{display:block;height:100%;background:var(--gold);transform-origin:left}
+.recFoot b{font-variant-numeric:tabular-nums}
+.recFoot .primary{font-size:18px}
+.recChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.recChoices button{font-size:17px;background:#ffffff15;min-height:46px;padding:5px}
+.recWho .pet{width:39px;height:39px}
+.recWho button{flex-direction:column;gap:1px;font-size:15px}
+.recTip{color:#d2eee4;font-size:14px;gap:5px}
+.recTip .cat{width:34px;height:34px}
+.recScore b{font-size:36px;display:block;line-height:1.3}
+.recScore strong{font-size:16px}
+.recStamps{gap:7px;padding:4px 0 8px}
+.recStamps>span{border-radius:12px;background:#002a286e;display:grid;justify-items:center;gap:8px;padding:8px 12px}
+.recStamps .right{color:#7cfbc4}
+.recStamps .miss{color:#ff9173}
+@media(max-width:385px){
+ .recPlayer{flex-direction:column;gap:0;line-height:1.15;font-size:12px;width:20%}
+ .recPlayer .pet{width:31px;height:31px}
+ .recLevel{grid-template-columns:42px 1fr auto 15px;gap:6px;padding:13px 7px}
+ .recEmblem{width:42px;height:42px}
+ .recLevel small,.recBest{font-size:12px}
+ .recLevel .stars svg{height:15px;width:15px}
+ .recLevel b{font-size:16px}
+ .recPrompt h3{font-size:18px}
+ .recPrompt strong{font-size:15px}
+}
+@media(max-height:650px),(max-width:345px){
+ dialog.memoryBox{padding:9px 10px 13px}
+ .memoryBox h2{font-size:17px}
+ .memoryBox .between:first-child,.recProgress{margin-bottom:6px}
+ .recMenu,.recPlay,.recDone,.recReplay,.recFoot{gap:8px}
+ .recField,.recPrompt{gap:5px}
+ .recRow{padding:6px 2px}
+ .recChoices button{min-height:42px}
+ .recChoices{gap:5px}
+}
+@media(orientation:landscape) and (max-height:550px) and (min-width:520px){
+ dialog.memoryBox{width:min(97vw,760px)}
+ .recPlay,.recMenu,.recDone{grid-template-columns:55% 1fr;align-items:center;column-gap:14px}
+ .recField{grid-area:1/1/3/2;--cw:clamp(26px,4.9vw,37px)}
+ .recPlayer{flex-direction:column;font-size:12px;gap:0;line-height:1.2;width:20%}
+ .recPlayer .pet{width:30px;height:30px}
+ .recCards{gap:4px}
+ .recMenu{grid-template-columns:35% 1fr}
+ .recCoach{flex-direction:column;gap:6px;text-align:center;font-size:16px}
+ .recLevel{grid-template-columns:43px 1fr auto 16px;gap:6px;padding:6px 7px}
+ .recLevel b,.recPrompt h3,.recFoot .primary{font-size:16px}
+ .recBest,.recLevel small,.recTip,.recPrompt span:not(.mark){font-size:12px}
+ .recPrompt strong{font-size:14px;gap:5px}
+ .recTip .cat{width:25px;height:25px}
+ .recEmblem{width:43px;height:43px}
+ .recReplay{grid-area:1/2/3/3}
+ .recReplay .flat{min-height:34px;padding:0}
+ .recWho .pet{width:32px;height:32px}
+ .recChoices button{font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .memoryBox.animateCards .recField.look .recFace,.memoryBox.animateCards .recBack{animation:recFlip .25s ease-out}
+ .memoryBox.animateCards .recFace.match{animation:recHop .32s ease-out}
+}
+@keyframes recFlip{from{transform:rotateY(85deg) translateY(-5px)}to{transform:none}}
+@keyframes recHop{50%{transform:translateY(-8px) scale(1.1)}}

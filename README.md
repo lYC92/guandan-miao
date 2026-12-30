@@ -2,7 +2,15 @@
 
 手机上玩的单机掼蛋练习游戏。和大橘搭档，对战三花和蓝猫。可以跟喵教练学出牌、看本轮记录，或从打 2 开始一路挑战过 A。
 
-[玩法说明](掼蛋怎么玩.md) · [Android 打包](android/README.md) · [教练策略复盘](review/README.md)
+[下载 Android 正式版](https://github.com/lYC92/guandan-miao/releases/latest) · [玩法说明](掼蛋怎么玩.md) · [Android 打包](android/README.md) · [教练策略复盘](review/README.md)
+
+## 记牌挑战
+
+从首页右下角进入，每组 5 题。每行是对应猫咪出过的牌。盖牌后选出还没见过的张数，或指出谁出过目标牌。答完可看高亮牌面，整组结束能单独重练错题。
+
+- 初级先记大小王，中级再加入 A 和级牌。看好后自己点「盖牌」。
+- 高级同时记两种牌，8 秒后自动盖牌。重练错题不限时。
+- 最佳成绩按难度保存在本机。重练不计入最佳成绩，也不改变升级赛存档。
 
 ## 在电脑上试玩
 
@@ -28,6 +36,7 @@ node test.cjs
 node test-series.cjs
 node test-coach.cjs
 node test-room.cjs
+node test-memory.cjs
 ```
 
-界面测试另需 Playwright 和 Chrome，测试脚本默认使用 Windows 的 Chrome 安装路径。
+运行 `node test-memory-ui.cjs` 可检查记牌挑战的完整流程。界面测试另需 Playwright 和 Chrome，测试脚本默认使用 Windows 的 Chrome 安装路径。

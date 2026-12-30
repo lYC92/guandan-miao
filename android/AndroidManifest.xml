@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.guandanmiao.offline" android:versionCode="7" android:versionName="1.5.0">
+    package="com.guandanmiao.offline" android:versionCode="8" android:versionName="1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <application android:label="@string/app_name" android:icon="@mipmap/launcher"
         android:roundIcon="@mipmap/launcher" android:theme="@style/GameTheme"
