@@ -6,11 +6,26 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/lYC92/guandan-miao/releases/download/v1.1/GuandanMiao-v1.1.html"><strong>离线网页 v1.1</strong></a> ·
   <a href="https://github.com/lYC92/guandan-miao/releases/download/v1.0/GuandanMiao-v1.0.apk"><strong>安卓下载 v1.0</strong></a> ·
   <a href="https://github.com/lYC92/guandan-miao/releases/latest">最新版本</a> ·
   <a href="掼蛋怎么玩.md">玩法说明</a> ·
   <a href="#在电脑上试玩">电脑试玩</a>
 </p>
+
+## v1.1 · 这手为什么要过？
+
+上家刚出 6，搭档只剩一张。你手里有 K，压上去可能把搭档也挡住。点「讲解」，喵教练会说清这手为什么值得过、改出 K 有什么风险，以及下一手该看谁。
+
+<p align="center">
+  <img src="docs/readme/coach-v1.1.png" width="300" alt="喵教练比较过牌和出 K，解释搭档收尾的机会。">
+</p>
+
+- 初级直接点「讲解」，中级先点「给个提示」。勾选「初级和中级每手自动讲解」，轮到你就能看到分析。高级保留独立挑战。
+- 先选自己的牌再点「讲解」，可以比较两种打法。能跟牌时也可以看过牌的代价。
+- 在「全部记录」打开「逐手复盘我的出牌」。用上一手、下一手翻看当时的建议和实际后续。恢复升级赛时会按已保存的牌局重建当时的视角。
+
+下载上方离线网页，用浏览器打开即可。v1.1 发布的是网页和源码，v1.0 是此前发布的安卓安装包。网页与安卓应用的存档各自独立。
 
 ## 换个对手，还这样打吗？
 
@@ -95,7 +110,7 @@ node server.cjs
 
 [Android 打包说明](android/README.md) · [教练策略复盘](review/README.md)
 
-- `game.js` 负责规则、电脑打法和教练策略。`app.js` 和 `style.css` 负责牌桌和交互。
+- `game.js` 负责规则、电脑打法和教练策略。`coach-notes.js` 负责解释选牌、备选打法的代价和下轮计划。`app.js` 和 `style.css` 负责牌桌和交互。
 - `table-fx.js` 控制音效与报牌。`audio-data.js` 已包含游戏所需音频，无需原始录音。
 - `android/` 是 Android 离线外壳。签名、安装包和个人存档不随源码发布。
 - `review/` 存放模拟对局和分析工具。运行 `node review/report.cjs` 和 `node review/compare-report.cjs` 可生成两份复盘网页。
@@ -107,8 +122,11 @@ node test.cjs
 node test-series.cjs
 node test-coach.cjs
 node test-team.cjs
+node test-notes.cjs
 node test-room.cjs
 node test-memory.cjs
 ```
 
 运行 `node test-memory-ui.cjs` 可检查记牌挑战的完整流程。界面测试另需 Playwright 和 Chrome，测试脚本默认使用 Windows 的 Chrome 安装路径。
+
+运行 `node test-notes-ui.cjs` 可检查自选牌比较、自动讲解、逐手复盘和存档恢复。可用 `CHROME_PATH` 指定本机 Chrome 或 Chromium 路径。

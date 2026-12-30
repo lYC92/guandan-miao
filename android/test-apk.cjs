@@ -1,7 +1,7 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),path.join(path.dirname(process.execPath),'..')]}))
-const apk='GuandanMiao-v1.0.apk'
+const apk='GuandanMiao-v1.1.apk'
 const body=execFileSync('tar.exe',['-xOf',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
 const bytes=fs.readFileSync(apk)
 const arsc=bytes.indexOf('resources.arsc')-30

@@ -17,6 +17,7 @@ const levels=['初级','中级','高级']
 function get(k,def){try{return localStorage.getItem(k)||def}catch{return def}}
 function save(k,val){try{localStorage.setItem(k,val)}catch{}}
 const mode='gd'
+let autoExplain=get('autoExplain','off')==='on'
 let level=0,local=null,v=null,sel=[],hint=null,feedback='',review=[],timer,noticeTimer
 const cats=['我','三花','大橘','蓝猫']
 const nameAt=p=>p===v.seat?'你':cats[p]
@@ -93,10 +94,10 @@ function smallFace(c,trump){
 const mini=(cs,trump=v?.trump)=>'<span class="mini" style="--size:'+cs.length+'">'+cs.map(c=>smallFace(c,trump)).join('')+'</span>'
 // A short scripted endgame. Every action is checked by the real deal engine.
 const drills=[
- {title:'先走小对',cards:[0,13],why:'两张 3 一起出，少抢一次出牌权。',reply:[[1,14],[10,23],[]]},
- {title:'给搭档让牌',cards:[],why:'大橘的对 K 最大。点「过」，让它先出最后三张。',reply:[[],[3,16,29],[4,17,30]]},
- {title:'用红桃 2 补一张',cards:[5,18,25],why:'蓝猫出了三个 7。♥2 补成第三张 8 就能压住。',reply:[[11,24,37,50],[]]},
- {title:'用五张 10 收尾',cards:[7,20,33,46,61],why:'三花的四张 A 很大，炸弹先比张数。选齐五张 10 就赢了！',reply:[]}
+ {title:'先走小对',cards:[0,13],why:'两张 3 一起出，少抢一次出牌权。',risk:'如果只出一张 3，另一张小单很难再跟出去。',next:'看看哪家接对 3，搭档接住就别急着压。',reply:[[1,14],[10,23],[]]},
+ {title:'给搭档让牌',cards:[],why:'大橘的对 K 最大。点「过」，让它先出最后三张。',risk:'如果用 10 炸，反而会抢走搭档的领出机会，还少了最后收尾的炸弹。',next:'等大橘领出，看谁接住他的三张。',reply:[[],[3,16,29],[4,17,30]]},
+ {title:'用红桃 2 补一张',cards:[5,18,25],why:'蓝猫出了三个 7。♥2 补成第三张 8 就能压住。',risk:'如果提前炸掉五张 10，剩下的三个 8 就压不住对手的炸弹了。',next:'留好五张 10，等对方炸了再反压。',reply:[[11,24,37,50],[]]},
+ {title:'用五张 10 收尾',cards:[7,20,33,46,61],why:'三花的四张 A 很大，炸弹先比张数。选齐五张 10 就赢了！',risk:'如果只选四张 10，同样是四张，点数比 A 小，不能压。',next:'这手直接走完，和大橘包揽前两名。',reply:[]}
 ]
 let lessonStep=-1
 function soundOptions(){
@@ -136,7 +137,7 @@ function practiceTurn(cs){
  const d=drills[lessonStep]
  if(cs.length!==d.cards.length||!d.cards.every(c=>cs.includes(c))){
    const err=G.verdict(v,cs)
-   popup('喵教练 · 再试试','<p>'+(typeof err==='string'?err+'。':'这手也能出。')+d.why+'</p>'+(d.cards.length?faceup(d.cards):'')+btn('fixdrill','我再选一次','primary'))
+   popup('喵教练 · 再试试','<p>'+(typeof err==='string'?err+'。':'这手也能出。')+d.why+'</p>'+drillNotes(d)+(d.cards.length?faceup(d.cards):'')+btn('fixdrill','我再选一次','primary'))
    return
  }
  const err=commit(local,0,cs)
@@ -396,8 +397,9 @@ function update(){
    hint={...G.verdict(v,d.cards),why:d.why}
    render();return
  }
- if(v.turn===v.seat&&local&&level===0)hint=advice()
+ if(v.turn===v.seat&&teaching()&&(level===0||autoExplain))hint=advice()
  render()
+ if(hint&&autoExplain)explainChoice()
 
  if(local&&v.turn!==0){
    const g=local
@@ -451,16 +453,7 @@ function wildNote(a){
  const subs=a.as.filter((r,i)=>G.wildCard(a.cards[i],v.trump)&&r!==v.trump)
  return subs.length?'♥'+grade()+' 配成 '+subs.map(r=>G.ranks[r]).join('、')+'。':''
 }
-function moveTitle(a){
- if(!a.cards.length)return '过'
- if(a.type==='三带二')return '三个 '+G.ranks[a.as[0]]+' 带一对 '+G.ranks[a.as[3]]
- if(a.type==='炸弹')return a.cards.length+' 张 '+G.ranks[a.as[0]]+' 炸弹'
- if(a.type==='四王炸')return a.type
- if(a.type==='单张')return G.ranks[a.as[0]]
- if(a.type==='对子')return '对 '+G.ranks[a.as[0]]
- if(a.type==='三张')return '三个 '+G.ranks[a.as[0]]
- return a.type+' '+[...new Set(a.as)].map(r=>G.ranks[r]).join(' ')
-}
+const moveTitle=CoachNotes.title
 function prior(e){
  const list=v.events.slice(0,v.events.indexOf(e))
  return list.reverse().find(x=>x.round===e.round&&x.cards.length)
@@ -490,23 +483,22 @@ function whyEvent(i){
  const e=v.events[i]
  if(!e||!teaching())return
  const before=prior(e)
- const mine=review.find(r=>r.before.events.length===i)
+ if(e.seat===v.seat&&lessonStep<0){reviewStep(i);return}
  const clarify=e.seat===v.seat?'这手的效果':(e.plan?nameAt(e.seat)+'的思路 · '+e.plan:'根据公开牌面推测，无法确认对方手里的牌。')
  popup(who(e.seat)+' · 第 '+e.round+' 轮','<div class="muted">'+clarify+'</div>'+
  (e.cards.length?faceup(e.cards):'')+'<p>'+(before?nameAt(before.seat)+'先出'+moveTitle(before)+'。':'这一手领出。')+'<b class="gold">'+nameAt(e.seat)+(e.cards.length?'出了':'选择')+moveTitle(e)+'</b>。'+wildNote(e)+'</p><p>'+readPlay(e)+'</p>'+
- (mine?'<h3>当时的建议</h3><p>'+moveTitle(mine.rec)+'。'+mine.rec.why+'</p>':'')+
  (e.cards.some(c=>high.includes(G.rank(c)))?'<p class="gold">这手要记住 '+face(e.cards.filter(c=>high.includes(G.rank(c))))+'</p>':'')+
  btn('close','回牌桌','primary'))
 }
-function advice(){
- const rec=G.coach(v),b=v.best
- if(G.pending(v))return rec
+function advice(state=v){
+ const rec=G.coach(state),b=state.best
+ if(G.pending(state))return rec
  let why=rec.why
  if(rec.type==='单张'&&rec.followUp?.type==='单张'&&rec.followUp.value>rec.value){
    why='先出 '+G.ranks[rec.as[0]]+'，留'+G.ranks[rec.followUp.as[0]]+' 收尾。再轮到你，能压住就能走完。'
  }
  if(!rec.cards.length&&b){
-   if(G.ally(v,b.seat))why='搭档的'+moveTitle(b)+'暂时最大。'+(!v.counts[b.seat]?'大家都过，你就能接风。':'先让他走，把大牌留给对手。')
+   if(G.ally(state,b.seat))why='搭档的'+moveTitle(b)+'暂时最大。'+(!state.counts[b.seat]?'大家都过，你就能接风。':'先让他走，把大牌留给对手。')
    else if(b.type==='四王炸')why='四王炸是全桌最大的牌，没有任何牌能压住。'
    else if(rec.savedBomb)why=moveTitle(rec.savedBomb)+'能压住。'+why
    else if(why.startsWith('没有'))why=b.type==='单张'&&b.value===14?'大王是最大的单张，另一张大王也不能压它。手里没有炸弹，只能过。':'要压过'+moveTitle(b)+'，需要'+(b.bomb?'更强的炸弹':'更大的'+b.type+'或炸弹')+'。手里没有，先过。'
@@ -514,7 +506,7 @@ function advice(){
  return {...rec,why:wildNote(rec)+why}
 }
 function coachCards(a){
- if(!a.followUp)return '<h3 class="gold">建议'+moveTitle(a)+'</h3>'+(a.cards.length?faceup(a.cards):a.savedBomb?faceup(a.savedBomb.cards):'')
+ if(!a.followUp)return '<h3 class="gold">建议'+CoachNotes.action(a)+'</h3>'+(a.cards.length?faceup(a.cards):a.savedBomb?'<div class="muted">先留在手里</div>'+faceup(a.savedBomb.cards):'')
  const hand=(title,play)=>'<div><b>'+title+' · '+play.type+'</b>'+mini(play.cards)+'</div>'
  return '<div class="twoPlays">'+hand('先出',a)+'<span>→</span>'+hand('收尾',a.followUp)+'</div>'
 }
@@ -525,18 +517,19 @@ function teamNote(team){
  const rows=samples.map((n,i)=>n?'<tr><th scope="row">'+names[i]+'</th><td>'+wins[i]+' / '+n+'</td><td>'+otherWins[i]+' / '+n+'</td></tr>':'').join('')
  const total=samples.reduce((a,b)=>a+b,0)
  const support=mateNext!==otherMateNext?'<div>再轮到你之前，搭档能走完的次数为 '+mateNext+' 比 '+otherMateNext+'（共 '+total+' 副）。</div>':''
- const other=alternative.cards.length?'出'+moveTitle(alternative):'过牌'
+ const other=CoachNotes.action(alternative)
  return '<details class="teamNote"><summary>换个对手，还这样打吗？</summary>'+
    '<div>另一招是'+other+'。两招用同一批假设手牌，比较我方拿头游的次数。</div>'+
    '<table><thead><tr><th>对手打法</th><th>建议</th><th>另一招</th></tr></thead><tbody>'+rows+'</tbody></table>'+support+
    '<div>这些是模拟次数。建议更看重本桌打法，也会考虑剩余牌型和对手变招的风险。</div></details>'
 }
-function forecastNote(a){
+function forecastNote(a,team){
  const r=a.read
- if(!r)return '<p>另外三家手里还有 '+G.remaining(v,14)+' 张大王、'+G.remaining(v,13)+' 张小王。'+(!G.remaining(v,14)?'小王已不怕更大的单张，但仍要防炸弹。':'留意这些牌由谁打出。')+'</p>'
  const {clue,expected}=r
  let line='',avatar=cat
- if(r.avoid){
+ if(team){
+   line='这些是模拟结果，实际暗牌可能不同。'
+ }else if(r.avoid){
    line=(r.avoid==='过'?'如果过':'改出'+r.avoid)+'，对手更容易先走。'
  }else if(a.cards.length&&r.lead>r.count/2){
    line='有机会拿回领出权。'
@@ -549,23 +542,62 @@ function forecastNote(a){
    line='注意对手还剩几张，别送他走完。'
  }
  const evidence=r.duel?'<small class="recheck">也试过 '+(r.other.length?mini(r.other):'过牌')+'</small>':clue?'<small>'+nameAt(clue.seat)+'没接'+({单张:'单张',对子:'一对',三张:'三个'}[clue.type])+' '+G.ranks[clue.rank]+'</small>':''
- return '<div class="forecast"><span>'+avatar+'</span><div><b>'+(r.duel?'复算':'喵教练推演')+' · 比较了 '+r.alternatives+' 种出法</b>'+evidence+'<div>'+line+'</div></div></div>'+teamNote(r.team)
+ return '<div class="forecast"><span>'+avatar+'</span><div><b>'+(r.duel?'复算':'喵教练推演')+' · 比较了 '+r.alternatives+' 种出法</b>'+evidence+'<div>'+line+'</div></div></div>'+teamNote(team)
 }
-function explainChoice(){
- if(lessonStep>=0||G.pending(v)){
-   popup('喵教练提示',(hint.cards.length?faceup(hint.cards):'')+'<p>'+hint.why+'</p>'+btn('close','试试看','primary'))
+function point(label,line,cls=''){
+ return '<div class="coachPoint '+cls+'"><b>'+label+'</b><div>'+line+'</div></div>'
+}
+function drillNotes(d){
+ return point('换个打法',d.risk,'risk')+point('接下来',d.next)
+}
+function reasoning(n,history=false,pass=false){
+ const pick=n.custom&&!pass?(history?'实际打法 · ':'你的选择 · '):'如果'
+ const alternate=n.other?pick+CoachNotes.action(n.other):'只有这一种选择'
+ const selection=n.error?'<div class="pickError">你选的 '+face(sel)+' 暂时不能出。'+n.error+'。</div>':
+   n.matched&&!history?'<div class="muted">你选的牌和建议一致。</div>':''
+ return '<div class="coachSteps">'+selection+
+   point('为什么这样打',n.why)+
+   point(alternate,(n.other?wildNote(n.other):'')+n.risk,'risk')+
+   point('接下来',n.next)+'</div>'
+}
+function explainChoice(pass=false){
+ if(!hint)return
+ if(lessonStep>=0){
+   popup('喵教练提示',(hint.cards.length?faceup(hint.cards):'')+point('为什么这样打',hint.why)+drillNotes(drills[lessonStep])+btn('close','试试看','primary'))
    return
  }
- const selected=sel.length?G.verdict(v,sel):null
- let comparison=''
- if(typeof selected==='string')comparison='<p>你选的 '+face(sel)+' 暂时不能出。'+selected+'。</p>'
- else if(selected){
-   const rest=v.hand.filter(c=>!sel.includes(c))
-   const split=[...new Set(sel.map(G.rank))].find(r=>rest.some(c=>G.rank(c)===r)&&v.hand.filter(c=>G.rank(c)===r).length>=2)
-   comparison='<p>你选的'+moveTitle(selected)+'可以出。'+wildNote(selected)+(split!==undefined?'注意，这样会拆开手里的 '+G.ranks[split]+'。':'出完还剩 '+rest.length+' 张。')+'</p>'
- }
- popup('喵教练提示','<p>'+(v.best?who(v.best.seat)+'的'+moveTitle(v.best)+'暂时最大。':'现在你领出，可以自由选牌型。')+'</p>'+
- coachCards(hint)+'<p>'+hint.why+'</p>'+comparison+forecastNote(hint)+btn('close','回牌桌','primary'))
+ const n=CoachNotes.explain(v,hint,pass?[]:sel.length?sel:undefined)
+ const canPass=v.best&&hint.cards.length&&n.other?.cards.length
+ const prompt=G.pending(v)?'轮到你还贡。':v.best?who(v.best.seat)+'的'+moveTitle(v.best)+'暂时最大。':'现在你领出，可以自由选牌型。'
+ popup('喵教练提示','<div class="muted">'+prompt+'</div>'+
+   coachCards(hint)+reasoning(n,false,pass)+
+   (pass?btn('why','回到原来的比较','flat comparePass'):canPass?btn('ifpass','如果我过呢？','flat comparePass'):'')+
+   (hint.read?forecastNote(hint,n.team):teamNote(n.team))+
+   (!sel.length&&n.other&&!pass?'<div class="muted">也可以先选牌，再点「讲解」比较你的打法。</div>':'')+
+   '<label class="autoExplain"><input type="checkbox" id="autoExplain" '+(autoExplain?'checked':'')+'>初级和中级每手自动讲解</label>'+
+   btn('close','回牌桌','primary'))
+}
+function reviewStep(i){
+ const e=v.events[i]
+ if(!teaching()||!e||e.seat!==v.seat||lessonStep>=0)return
+ const mine=review.find(r=>r.before.events.length===i)
+ const past=mine?G.view(mine.before,v.seat):G.decisionView(v,i)
+ const a=mine?.rec||advice(past)
+ const n=CoachNotes.explain(past,a,e.cards)
+ const indices=v.events.map((e,j)=>e.seat===v.seat?j:-1).filter(j=>j>=0)
+ const k=indices.indexOf(i),prev=indices[k-1],next=indices[k+1]
+ const page=(idx,label)=>btn('reviewstep-'+idx,label,'soft',idx===undefined?'disabled':'')
+ // This is the only part of the explanation that uses later public events.
+ const after=v.events.slice(i+1,next).filter(x=>x.cards.length)
+ const sequence=after.slice(0,3).map(x=>nameAt(x.seat)+(x.round===e.round?'接':'出')+moveTitle(x)).join('，')
+ const outcome=sequence?sequence+(after.length>3?'……':'。'):
+   next!==undefined?'其他人都过了，又轮到你领出。':v.win!==null?'本副结束。':'还没有人出新牌。'
+ popup('第 '+e.round+' 轮 · 我的第 '+(k+1)+' 手',
+   '<div class="muted">'+(past.best?who(past.best.seat)+'的'+moveTitle(past.best)+'最大。':'你领出。')+'你当时'+CoachNotes.action(e)+'。</div>'+
+   coachCards(a)+reasoning(n,true)+
+   point('实际后续',outcome,'actual')+teamNote(n.team)+
+   '<div class="pageNav">'+page(prev,'上一手')+'<span>'+(k+1)+' / '+indices.length+'</span>'+page(next,'下一手')+'</div>'+
+   btn('history','回出牌记录','flat'))
 }
 function coach(){
  if(!teaching()||v.win!==null||!v.hand.length)return ''
@@ -578,7 +610,7 @@ function coach(){
    const idea=!hint.cards.length?(v.best&&G.ally(v,v.best.seat)?'让搭档':hint.savedBomb?'留炸，过':'过'):
      hint.cards.length===v.hand.length?'一手走完':hint.followUp?'两手计划':hint.type
    content=(hint.cards.length?btn('select',mini(hint.cards)+'<b>'+idea+'</b>','hintBtn','aria-label="选这手 '+face(hint.cards)+'"'):'<b class="letgo">'+idea+'</b>')+
-      btn('why','?','whyBtn','aria-label="喵教练讲解"')
+      btn('why','讲解','whyBtn','aria-label="喵教练讲解"')
  }
  return '<div class="coach">'+kitty+'<div class="bubble">'+content+'</div></div>'
 }
@@ -666,7 +698,8 @@ function submit(cs){
 }
 function history(){
  const rounds=[...new Set(v.events.map(e=>e.round))].reverse()
- popup('四家出牌记录','<div class="log">'+(rounds.map(r=>{
+ const first=v.events.findIndex(e=>e.seat===v.seat)
+ popup('四家出牌记录',(teaching()&&lessonStep<0&&first>=0?btn('reviewstep-'+first,'逐手复盘我的出牌','soft'):'')+'<div class="log">'+(rounds.map(r=>{
    const es=v.events.filter(e=>e.round===r),best=es.findLast(e=>e.cards.length)
    return '<h3 class="sectiontitle">第 '+r+' 轮</h3>'+es.map(e=>actionRow(e,e===best)).join('')
  }).join('')||'还没有人出牌。')+'</div>'+(teaching()?'<p>点一手看讲解。最大标记表示这轮目前最大的牌。</p>':''))
@@ -708,6 +741,11 @@ function answer(n){
  const explanation=r===14&&left===0?'没有大王留在别人手上。若你有小王，单张就没人能压过它，但仍要防炸弹。':'先记大王、小王，再记级牌。记住还剩几张就够了，不用一开始就背整副牌。'
  popup(n===left?'记对了！':'再算一次就会了','<p>'+G.ranks[r]+'共 '+total+' 张，手里 '+own+' 张，打出 '+played+' 张。</p><h2 class="gold">'+total+' − '+own+' − '+played+' = '+left+' 张</h2><p>'+trace+'</p><p>'+explanation+'</p>'+btn('close','回牌桌','primary'))
 }
+document.addEventListener('change',e=>{
+ if(e.target.id!=='autoExplain')return
+ autoExplain=e.target.checked
+ save('autoExplain',autoExplain?'on':'off')
+})
 document.addEventListener('click',e=>{
  const id=e.target.closest('[data-go]')?.dataset.go
  if(!id)return
@@ -735,6 +773,8 @@ document.addEventListener('click',e=>{
  case 'guess':guess(+arg);break
  case 'ledger':ledger();break
  case 'why':explainChoice();break
+ case 'ifpass':explainChoice(true);break
+ case 'reviewstep':reviewStep(+arg);break
  case 'level':level=Number(arg);home();break
  case 'train':train();break
  case 'fixdrill':sel=[];modal.close();render();break

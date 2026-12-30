@@ -76,6 +76,9 @@ console.log('Team forecasts, seat rotation, concealed strength and hidden-card i
  assert.equal(a.type,'过')
  assert.ok(a.read.team.mateNext>a.read.team.otherMateNext)
  assert.match(a.why,/搭档/)
+ const explanation=require('./coach-notes.js').explain(G.view(g,0),a,[90])
+ assert.match(explanation.risk,/搭档/)
+ assert.ok(explanation.team.mateNext>explanation.team.otherMateNext)
  assert.equal(G.play(g,0,a.cards),'')
  while(!g.done.length){
    const v=G.view(g,g.turn)

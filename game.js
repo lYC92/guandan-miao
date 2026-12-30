@@ -472,6 +472,7 @@ const Game = (() => {
          if(used){
            if(sizes[p]===action.cards.length){
              if(p===mate&&!turns)row.mateNext++
+             if(!turns&&p%2!==seat%2)row.foeNext++
              if(p%2===seat%2){row.win++;row.wins[mode]++}
              else row.lose++
              break
@@ -481,7 +482,10 @@ const Game = (() => {
            best=action;leader=p
          }
          p=(p+1)%4
-         if(p===leader)best=null
+         if(p===leader){
+           if(!turns&&p%2!==seat%2)row.foeLead++
+           best=null
+         }
          if(p===seat){
            if(!turns&&!best)row.lead++
            turns++
@@ -500,6 +504,48 @@ const Game = (() => {
    }
    return samples
  }
+ function branch(a){
+   return {a,wins:[0,0,0],mateNext:0,foeNext:0,foeLead:0,lose:0,win:0,lead:0,replies:new Map()}
+ }
+ const sampleBudget=v=>v.hand.length>=17?32:v.hand.length>=10?48:80
+ function comparison(samples,chosen,other,seat){
+   const reply=[...other.replies.values()].sort((a,b)=>b.n-a.n)[0]
+   return {samples,wins:chosen.wins,alternative:other.a,otherWins:other.wins,
+     mateNext:chosen.mateNext,otherMateNext:other.mateNext,
+     foeNext:chosen.foeNext,otherFoeNext:other.foeNext,
+     foeLead:chosen.foeLead,otherFoeLead:other.foeLead,
+     lead:chosen.lead,otherLead:other.lead,otherReply:reply&&{type:reply.type,opening:reply.opening,n:reply.n,offset:(reply.seat-seat+4)%4}}
+ }
+ // A player may select a legal combination the short list never considered.
+ // Reuse the same deterministic sampler, without changing the chosen move.
+ function compare(v,rec,cards){
+   const other=verdict(v,cards)
+   if(typeof other==='string'||pending(v)||v.done.length||v.level>=2||
+      !v.counts.every(n=>n>0&&n<=27))return null
+   const same=a=>a.cards.length===cards.length&&cards.every(c=>a.cards.includes(c))
+   if(same(rec))return null
+   const cached=rec.read?.team
+   if(cached&&same(cached.alternative))return cached
+   const model=possibleHands(v,false)
+   if(!model)return null
+   const pair=[branch(rec),branch(other)]
+   const samples=simulatePlans(v,model,pair,sampleBudget(v))
+   return samples.some(Boolean)?comparison(samples,...pair,v.seat):null
+ }
+ // Rebuild a past public view on a restored deal. Undo only card counts
+ // and our own plays. No later passes, ranks of other seats or results.
+ function decisionView(v,index){
+   const turn=v.events[index]
+   if(!turn||turn.seat!==v.seat)return null
+   const events=v.events.slice(0,index),counts=v.counts.slice(),hand=v.hand.slice()
+   for(const e of v.events.slice(index)){
+     counts[e.seat]+=e.cards.length
+     if(e.seat===v.seat)hand.push(...e.cards)
+   }
+   const best=events.findLast(e=>e.round===turn.round&&e.cards.length)||null
+   return {m:v.m,n:v.n,level:v.level,trump:v.trump,seat:v.seat,turn:v.seat,round:turn.round,
+     hand:hand.sort(order),counts,events,best,win:null,done:v.done.filter(p=>!counts[p]),exchange:v.exchange}
+ }
  // Paired counterfactuals through first place, the team win condition.
  function teamForecast(v,choices,base){
    if(!choices.length||choices.length===1&&!v.best)return
@@ -510,7 +556,7 @@ const Game = (() => {
    const plans=[]
    function include(row){
      if(!row||plans.some(p=>p.a===row.a))return
-     plans.push({...row,wins:[0,0,0],mateNext:0,lose:0,win:0,lead:0,replies:new Map()})
+     plans.push({...row,...branch(row.a)})
    }
    const distinct=new Map()
    for(const row of list){
@@ -529,7 +575,7 @@ const Game = (() => {
    }
    if(v.best)include({a:{type:'过',cards:[]},value:base})
    if(plans.length<2)return
-   const samples=simulatePlans(v,model,plans,v.hand.length>=17?32:v.hand.length>=10?48:80)
+   const samples=simulatePlans(v,model,plans,sampleBudget(v))
    const count=samples.reduce((a,b)=>a+b,0)
    if(!count)return
    // Double weight for the known table policy. Penalize the largest
@@ -547,8 +593,7 @@ const Game = (() => {
    const risk=plans.find(r=>r.a.type!==chosen.a.type&&r.lose>chosen.lose+count*.25)
    return {chosen,read:{count,alternatives:plans.length,lead:chosen.lead,win:chosen.win,lose:chosen.lose,
      expected,avoid:risk?.a.type,clue:model.clues.findLast(c=>c.seat!==mate&&v.counts[c.seat]),
-     horizon:v.hand.length,team:{samples,wins:chosen.wins,alternative:other.a,otherWins:other.wins,
-       mateNext:chosen.mateNext,otherMateNext:other.mateNext}}}
+     horizon:v.hand.length,team:comparison(samples,chosen,other,v.seat)}}
  }
  function forecast(v,choices,base,short=false,duel=false){
    if(!choices.length||choices.length===1&&!v.best)return
@@ -824,6 +869,6 @@ const Game = (() => {
    const pick=result.chosen.a===deep.row.a?b:a
    return {...pick,read:{...result.read,duel:true,other:(pick===a?b:a).cards}}
  }
- return {coach,power,wildCard,series,next,pending,returnable,prepareExchange,ranks,suits,rank,suit,label,modes,deck,deal,view,verdict,moves,play,remaining,suggest,ally}
+ return {coach,compare,decisionView,power,wildCard,series,next,pending,returnable,prepareExchange,ranks,suits,rank,suit,label,modes,deck,deal,view,verdict,moves,play,remaining,suggest,ally}
 })()
 if(typeof module!=='undefined')module.exports=Game

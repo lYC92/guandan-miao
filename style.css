@@ -271,7 +271,7 @@ summary{cursor:pointer;font-size:14px}
 .kitty .cat{width:122%;transform:translate(-12%,0)}
 .bubble{border-radius:14px;color:#0e443e;background:#fff2c9;box-shadow:0 3px #ce9948;padding:3px 5px;gap:6px;min-height:38px}
 .hintBtn,.letgo,.thinking{gap:6px;padding:0 5px;font-weight:bold}
-.whyBtn{background:#086760;color:#fff5d4;border-radius:12px;font-size:18px;font-weight:bold;width:32px;height:32px}
+.whyBtn{background:#086760;color:#fff5d4;border-radius:12px;font-size:12px;font-weight:bold;width:36px;flex:none;height:32px}
 .bubble .mini{--cw:22px;--ch:33px;--dx:16px;--fs:13px}
 .bubble .pip{padding:2px 0 0 2px}
 .bubble .mini:has(.pip:nth-child(7)){--dx:12px}
@@ -875,3 +875,19 @@ dialog.memoryBox{width:min(94vw,435px);max-height:96dvh;padding:17px 16px 20px;b
 }
 @keyframes recFlip{from{transform:rotateY(85deg) translateY(-5px)}to{transform:none}}
 @keyframes recHop{50%{transform:translateY(-8px) scale(1.1)}}
+
+/* Turn-by-turn coach */
+.coachSteps{display:grid;gap:8px;margin:12px 0}
+.coachPoint{padding:9px 12px;border-left:3px solid #70d2b4;background:#082e2d77;border-radius:4px 13px 13px 4px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.coachPoint b{display:block;font-size:13px;color:#a8f1db;margin-bottom:2px}
+.coachPoint.risk{border-color:var(--gold);background:#59482455}
+.coachPoint.risk b,.pickError{color:var(--gold)}
+.coachPoint.actual{border-color:#99d2ff;margin:10px 0}
+.coachPoint.actual b{color:#bee6ff}
+.pickError{font-size:14px}
+.autoExplain{display:flex;align-items:center;gap:7px;min-height:38px;font-size:14px;color:var(--cream);cursor:pointer}
+.autoExplain input{accent-color:var(--gold);height:17px;width:17px}
+dialog>.comparePass{margin:-6px 0 8px;padding:6px;min-height:32px;color:var(--gold);font-size:14px}
+dialog:has(.coachSteps) .faceup{margin:8px auto}
+dialog:has(.coachSteps) .forecast{margin-bottom:4px}
+@media(max-width:390px){dialog:has(.coachSteps){padding:15px}.coachPoint{padding:8px 10px}.coachSteps{gap:6px}}

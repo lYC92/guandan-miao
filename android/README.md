@@ -1,6 +1,8 @@
 # 掼蛋喵安卓单机版
 
-构建后在项目根目录生成 `GuandanMiao-v1.0.apk`。包名为 `com.guandanmiao.offline`，最低 Android 8.0，目标 Android 15。应用内置牌局页面与图标，使用系统 WebView 渲染，不申请网络和存储权限。存档归应用独享，卸载或清除应用数据会删除存档。
+v1.1 的 GitHub Release 提供离线网页和源码。以下步骤供持有原签名的维护者构建可覆盖安装的 APK。
+
+构建后在项目根目录生成 `GuandanMiao-v1.1.apk`。包名为 `com.guandanmiao.offline`，最低 Android 8.0，目标 Android 15。应用内置牌局页面与图标，使用系统 WebView 渲染，不申请网络和存储权限。存档归应用独享，卸载或清除应用数据会删除存档。
 
 ## 重新打包
 
