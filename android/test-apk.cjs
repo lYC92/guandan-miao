@@ -1,0 +1,109 @@
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
+const {execFileSync}=require('node:child_process')
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),path.join(path.dirname(process.execPath),'..')]}))
+const apk='GuandanMiao-1.5.0.apk'
+const body=execFileSync('tar.exe',['-xOf',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
+const bytes=fs.readFileSync(apk)
+const arsc=bytes.indexOf('resources.arsc')-30
+assert.equal(bytes.readUInt32LE(arsc),0x04034b50)
+assert.equal(bytes.readUInt16LE(arsc+8),0,'resources.arsc must be uncompressed')
+assert.equal((arsc+30+bytes.readUInt16LE(arsc+26)+bytes.readUInt16LE(arsc+28))%4,0)
+async function main(){
+ // Mirror the offline WebView's media policy in the desktop test engine.
+ const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,offline:true})
+  const page=await ctx.newPage()
+  page.setDefaultTimeout(5000)
+  const origin='https://appassets.androidplatform.net/'
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
+  await page.route('**/*',route=>{
+   if(route.request().url()===origin)return route.fulfill({contentType:'text/html;charset=utf-8',body})
+   errors.push(route.request().url());return route.abort()
+  })
+  await page.addInitScript(()=>{
+   window.loops=0
+   const start=AudioBufferSourceNode.prototype.start
+   AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.loop)window.loops++
+    return start.apply(this,args)
+   }
+   const connect=GainNode.prototype.connect
+   GainNode.prototype.connect=function(dest,...args){
+    if(dest===this.context.destination){
+     if(!window.meter)window.meter=this.context.createAnalyser()
+     connect.call(this,meter)
+    }
+    return connect.call(this,dest,...args)
+   }
+   window.audible=()=>{
+    if(!window.meter||meter.context.state!=='running')return false
+    const pcm=new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(pcm)
+    return pcm.some(x=>Math.abs(x)>.0005)
+   }
+   // Observe launch inside the page, before Playwright evaluates any code
+   // (an evaluation can itself activate the document).
+   window.addEventListener('load',()=>{
+    const timer=setInterval(()=>{
+     if(!audible())return
+     clearInterval(timer)
+     console.log('cold-start-audio '+navigator.userActivation.hasBeenActive)
+    },30)
+   })
+  })
+  const startup=page.waitForEvent('console',msg=>msg.text().startsWith('cold-start-audio '))
+  await page.goto(origin)
+  assert.equal((await startup).text(),'cold-start-audio false')
+  await page.evaluate(()=>tablePause(true))
+  await page.waitForFunction(()=>meter.context.state==='suspended')
+  await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));tablePause(false);tablePause(false)})
+  await page.waitForFunction(()=>audible())
+  assert.equal(await page.evaluate(()=>loops),1)
+  await page.evaluate(()=>TableFX.set('music',0))
+  await page.reload()
+  await page.waitForTimeout(250)
+  assert.deepEqual(await page.evaluate(()=>[loops,audible()]),[0,false])
+  await page.evaluate(()=>TableFX.set('music',32))
+  await page.reload()
+  await page.waitForFunction(()=>audible())
+  console.log('Menu audio before input, suspend/resume, single loop and saved volume passed')
+  const click=id=>page.locator('[data-go="'+id+'"]:visible').last().click()
+  const back=()=>page.evaluate(()=>window.gameBack())
+  assert.equal(await page.locator('h1').innerText(),'掼蛋喵')
+  assert.equal(await back(),false)
+  assert.ok(await page.evaluate(()=>[...document.images].every(i=>i.naturalWidth)))
+  await click('rules');assert.equal(await back(),true)
+  await click('sound')
+  for(const i of [1,2,3]){
+   await click('sample-'+i)
+   assert.equal(await page.locator('.catTile .pet[data-mood]').getAttribute('data-kitty'),String(i))
+  }
+  await click('close')
+  await click('train')
+  for(let i=0;i<4;i++){
+   await page.waitForFunction(i=>lessonStep===i&&v.turn===0&&!!hint,i)
+   if(i===3)await page.setViewportSize({width:844,height:390})
+   if(await page.evaluate(()=>hint.cards.length)){await click('select');await click('play')}
+   else await click('pass')
+  }
+  assert.match(await page.locator('dialog').innerText(),/双上/)
+  await click('series')
+  await page.setViewportSize({width:390,height:844})
+  await click('why')
+  assert.match(await page.locator('.forecast').innerText(),/比较了/)
+  await click('close')
+  await click('select');await click('play')
+  await page.waitForFunction(()=>v.turn===0&&v.events.length>=4)
+  const hand=await page.evaluate(()=>v.hand)
+  assert.equal(await back(),true)
+  await click('exit');await page.reload()
+  await click('series')
+  assert.deepEqual(await page.evaluate(()=>v.hand),hand)
+  assert.deepEqual(errors,[])
+  console.log('APK resources, offline play, tutorial, rotation, back, first round and save restore passed')
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

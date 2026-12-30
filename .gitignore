@@ -1,0 +1,48 @@
+# Local user files, signing material and credentials
+.codex-attachments/
+.codex/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.dpapi
+Signing/
+local.properties
+# Generated packages, old demos, screenshots and research exports
+*.apk
+*.aab
+*.zip
+/*.html
+!/index.html
+/*.png
+!/badge.png
+!/island.png
+/*-图标素材/
+/outputs/
+/调研与试玩.md
+
+/sounds/*
+!/sounds/pack.py
+# Generated simulations and local strategy experiments
+/review/*.json
+!/review/base.json
+!/review/verified.json
+!/review/holdout.json
+!/review/updated.json
+!/review/diagnosis.json
+!/review/combined.json
+!/review/validated.json
+/review/variant*.cjs
+/review/dual[2-5].cjs
+# Local tools
+node_modules/
+*.log
+.vscode/
+.idea/
+__pycache__/
+.DS_Store
+Thumbs.db

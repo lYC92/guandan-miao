@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<title>掼蛋喵</title>
+<defs>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#38d9bb"/><stop offset="1" stop-color="#007b82"/></linearGradient>
+ <linearGradient id="sun" x2=".2" y2="1"><stop stop-color="#fff9af"/><stop offset="1" stop-color="#ffb23e"/></linearGradient>
+ <clipPath id="frame"><rect width="128" height="128" rx="30"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+ <rect width="128" height="128" fill="url(#sea)"/>
+ <circle cx="65" cy="65" r="56" fill="url(#sun)"/>
+ <g stroke-linecap="round" stroke-linejoin="round" stroke="#193442" stroke-width="4" transform="rotate(-9 62 70)">
+  <path d="M23 68Q18 35 27 20L49 34Q62 29 78 34L100 19Q107 35 103 68L107 90Q62 116 18 87Z" fill="#ffa334"/>
+  <path d="M30 43 31 31 42 38M86 38 97 30 97 43" stroke="none" fill="#f06a43"/>
+  <path d="M22 71Q34 60 44 69Q62 53 81 69Q95 59 103 73L101 94H23Z" fill="#fff3d5" stroke="none"/>
+  <path d="M20 52Q65 29 105 49L105 56Q64 43 21 59Z" fill="#168373"/>
+  <path d="M65 21C54 34 44 34 48 45Q51 54 62 49L59 55H72L68 49Q82 55 83 42C83 35 73 33 65 21Z" fill="#17473f" stroke="#fff2b0" stroke-width="2.6"/>
+  <path d="M60 38Q62 34 65 38Q69 34 71 38Q73 41 65 46Q58 42 60 38" fill="#ffca53" stroke="none"/>
+  <ellipse cx="43" cy="64" rx="4.2" ry="6.4" fill="#263546" stroke="none"/>
+  <path d="M78 64Q84 57 91 64M53 76Q59 82 64 75Q71 82 76 75" fill="none"/>
+  <path d="M61 70H67L64 73Z" fill="#2a3342"/>
+  <path d="M30 73H37M89 73H96" stroke="#ff9870" stroke-width="5"/>
+ </g>
+ <g stroke="#163e45" stroke-width="3.3" stroke-linejoin="round">
+  <g transform="translate(14 94) rotate(-23)"><rect width="40" height="51" rx="6" fill="#fff9e6"/><path fill="#e74136" stroke="none" d="M20 30Q3 18 10 12Q16 8 20 15Q26 7 31 13Q36 19 20 30Z"/></g>
+  <g transform="translate(42 85) rotate(-4)"><rect width="40" height="51" rx="6" fill="#fff9e6"/><path fill="#163e45" stroke="none" d="M20 8Q4 18 10 26Q14 30 18 26L16 32H24L22 26Q30 31 32 24Q33 18 20 8Z"/></g>
+  <g transform="translate(76 83) rotate(20)"><rect width="40" height="51" rx="6" fill="#fff9e6"/><path fill="#e74136" stroke="none" d="M20 8 31 21 20 34 9 21Z"/></g>
+ </g>
+ <path d="M17 17Q18 26 27 27Q18 28 17 37Q16 28 7 27Q16 26 17 17M113 48Q114 56 122 57Q114 58 113 66Q112 58 104 57Q112 56 113 48" fill="white"/>
+</g>
+</svg>

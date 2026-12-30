@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>掼蛋喵 · 107 副输局对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f7f5e5;background:#072f2b;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:720px;margin:auto;padding:18px 14px 40px}header,.row,nav{display:flex;align-items:center;gap:10px}header img{width:60px;height:60px}h1{font-size:23px;line-height:1.25;margin:0}h2{font-size:17px;margin:0}p{margin:8px 0}small,summary,.dim{font-size:13px;color:#b9dbd2}
+.box,article,details{padding:15px;border:1px solid #ffffff20;background:#10483e;border-radius:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:5px}.grid div{background:#0a3934;padding:8px 0;border-radius:11px}.grid strong{font-size:23px;display:block;color:#ffda84}
+.hi,summary{color:#ffda84}summary{font-weight:bold;cursor:pointer;font-size:14px}
+table{width:100%;text-align:left;font-size:14px;border-collapse:collapse;margin:10px 0}td,th{padding:6px 3px;border-bottom:1px solid #ffffff24}th{color:#ffda84}
+button,select{font:inherit;color:inherit;background:#15564c;border:1px solid #ffffff33;padding:9px;border-radius:11px;cursor:pointer;min-height:42px;max-width:100%;min-width:0}button:active{transform:scale(.97)}.row>*{flex:1}
+nav{gap:5px;margin:8px 0}nav select{flex:1;text-align:center;background:#0e4139}button.active{background:#ffda84;color:#093833;border-color:transparent;font-weight:bold}
+.title{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}.pill{border-radius:15px;font-size:12px;background:#28705d;color:#e5ffeb;padding:4px 9px}.pill.no{background:#5c5140;color:#ffdead}
+.cards{display:flex;flex-wrap:wrap;gap:4px 1px;margin:6px 0;min-height:32px;align-items:center}
+.card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 0;background:#fff9e9;color:#1f2b37;border-radius:5px;box-shadow:0 2px 0 #0003;min-width:26px;font:700 17px/1.04 Georgia,serif}.red{color:#ce3b38}.wild{background:#ffda84}.joker{font:700 13px/1.3 system-ui}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paths>div{background:#093b35;border-radius:12px;padding:10px}.paths>div+div{box-shadow:inset 0 0 0 1px #ffda8488}
+.info{padding:9px 10px;background:#092f2b88;margin:10px 0;border-radius:10px}
+.play{border-bottom:1px solid #ffffff19;display:grid;grid-template-columns:42px 50px 1fr;align-items:center;font-size:14px;padding:4px;gap:5px}.play.hot{background:#ffda841b;border-left:3px solid #ffda84}.play i{font-style:normal;font-size:12px;color:#b9dbd2}.play .cards{margin:0}.play .card{font-size:15px;min-width:23px}.play .joker{font-size:12px}.play b{color:#ffda84}
+#switch button{font-size:14px;padding:8px 3px}#filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}#filters select{font-size:14px;width:100%}
+@media(max-width:380px){main{padding:12px 10px}article,.box,details{padding:11px}button,select{font-size:14px}.paths .card{min-width:23px;font-size:15px}.row{gap:5px}.play{grid-template-columns:32px 40px 1fr}}
+</style><main>
+<header><img src="__CAT__" alt=""><div><h1>107 副输局对照</h1><small>掼蛋喵　·　1.3 赢、1.4 输的同一批牌</small></div></header>
+<div class="box"><div class="grid"><div><strong>94</strong>改首处分歧</div><div><strong>5</strong>改后面一手</div><div><strong>8</strong>改一手不够</div></div>
+<p>沿着 1.4 的路线，每次只在一个分歧点听 1.3 的建议，后面继续用 1.4。这样能救回 <b class="hi">99 副</b>。另 8 副只在分歧点换一手没能赢。</p>
+<small>事后可以试错。合并版只用公开信息，从开局重新选牌，在这 107 副中赢回 __REC__ 副。</small></div>
+<details><summary>为什么会改错？新牌测试结果如何？</summary>
+<p>第一处不同的决策有 53 副在领出时、54 副在接对手时。包含 39 副换了牌型、28 副同牌型打得更大、12 副从过牌改为炸弹。</p>
+<p>只把推演步数、取样次数及评分权重一并恢复到 1.3，74 副会改听旧版。只换回猜牌方式有 29 副，只换候选牌型有 4 副。几项可能重叠，不能直接相加。</p>
+<p>同样缩短推演也会改变 1.4 多赢的 164 副中的 116 副。因此合并版保留两种判断，遇到关键分歧就换一批可能的手牌，比较后果。</p>
+__RESULTS__
+<p>原 2,400 副里，合并版救回 59 副，也丢掉 43 副，净多赢 16 副。1.4 新赢的 164 副里，合并版守住了 141 副。</p>
+<p>新 4,800 副里，合并版和 1.4 相比，救回 117 副、丢掉 102 副，胜率从 82.10% 升到 82.42%。差距很小，还不足以确定长期表现更好。</p>
+<small>每副从同一起点重打，三家电脑依照牌桌变化重新行动，以我或大橘拿头游为赢。新发的测试牌与这 107 副分开。每个难度各占一半，四家轮流先出，级牌随机。</small></details>
+<div id="filters">
+<select id="level" aria-label="难度"><option value="">初级和中级</option><option value="0">初级</option><option value="1">中级</option></select>
+<select id="count" aria-label="换牌结果"><option value="">全部改法</option><option value="1">首处改回就赢</option><option value="2">后续改回能赢</option><option value="3">改一手没赢</option></select>
+<select id="pos" aria-label="首次分歧"><option value="">全部局面</option><option>领出</option><option>对手最大</option></select>
+<select id="saved" aria-label="合并版结果"><option value="">合并版全部结果</option><option value="1">合并版翻盘</option><option value="0">合并版仍输</option></select></div>
+<nav><button id="prev">上一副</button><select id="pick" aria-label="选择牌局"></select><button id="next">下一副</button></nav>
+<div id="maincase"></div>
+<script>
+const data=__DATA__
+const el=id=>document.getElementById(id), names=['我','三花','大橘','蓝猫'],ranks=['3','4','5','6','7','8','9','10','J','Q','K','A','2','小王','大王']
+let matches=[],current,action=0,route='live',all=false
+const title=d=>(d.level?'中级':'初级')+' #'+d.id.split('-')[1]
+function cards(cs){
+ return '<div class="cards">'+(cs.length?cs.map(c=>{
+  c%=54
+  const suit=Math.floor(c/13),r=c%13
+  if(c>=52)return '<span class="card joker '+(c===53?'red':'')+'">'+(c===53?'大':'小')+'<br>王</span>'
+  return '<span class="card '+(suit%2?'red':'')+(suit===1&&r===current.trump?' wild':'')+'">'+ranks[r]+'<span>'+'♠♥♣♦'[suit]+'</span></span>'
+ }).join(''):'<span class="dim">过</span>')+'</div>'
+}
+function list(){
+ const keep=current?.id||location.hash.slice(1)||'0-514'
+ matches=data.filter(d=>[d.level,d.count,d.pos,+d.saved].every((x,i)=>{const value=el(['level','count','pos','saved'][i]).value;return value===''||String(x)===value}))
+ el('pick').innerHTML=matches.map((d,i)=>'<option value="'+d.id+'">'+title(d)+'　'+(i+1)+' / '+matches.length+'</option>').join('')
+ if(matches.some(x=>x.id===keep))el('pick').value=keep
+ for(const id of ['prev','next'])el(id).disabled=matches.length<2
+ choose()
+}
+function choose(){
+ current=matches.find(d=>d.id===el('pick').value)
+ if(!current){el('maincase').innerHTML='<p>没有符合条件的牌局，请更换筛选条件。</p>';return}
+ action=0;route='live';all=false;location.replace('#'+current.id);show()
+}
+function show(){
+ const d=current,c=d.changes[0]
+ const point=d.state.against?names[d.state.against[0]]+' 暂时最大'+cards(d.state.against[1]):'我领出'
+ const note=d.id==='0-514'?'1.4 先出小王，蓝猫用大王压住。换成先出 8，三花、大橘、蓝猫依次出 9、10、J，我再出小王刚好走完。':d.count===1?'只在这里换成 1.3 的出法，后面听 1.4，'+names[d.example.at(-1)[0]]+'先走完。':d.count===2?'这里改了仍输。看「只改一手」，把后面第 '+d.changes.find(x=>x.rescued).round+' 轮的决定换回去就能赢。':'沿着 1.4 的路线，试过 '+d.changes.length+' 处分歧。单独换回其中任何一手都没赢，可以对照完整的 1.3 路线。'
+ const factors=d.switches.map(x=>({belief:'猜牌方式',search:'推演设置',choices:'候选牌型',bomb:'炸弹评分'})[x])
+ el('maincase').innerHTML='<article><div class="title"><h2>'+title(d)+' · 打 '+ranks[d.trump]+'</h2><span class="pill '+(d.saved?'':'no')+'">'+(d.saved?'合并版翻盘':'合并版仍输')+'</span></div>'+
+ '<div class="hi">首次分歧 · 第 '+c.round+' 轮　'+point+'</div><small>余牌　'+c.counts.map((x,i)=>names[i]+' '+x).join('　')+'</small>'+cards(d.state.cards)+
+ '<div class="paths"><div><small>1.4 · '+c.from+'</small>'+cards(c.cs)+'</div><div><small class="hi">1.3 · '+c.to+'</small>'+cards(c.other)+'</div></div><div class="info">'+note+'</div>'+
+ '<p class="dim">'+(factors.length?'单独还原这几项中的任一项，就会选回 1.3 的出法。'+factors.join('、'):'单独还原任何一项都没有选回旧版的牌。')+'</p><div id="switch" class="row"></div><div id="timeline"></div></article>'
+ timeline()
+}
+function timeline(){
+ const d=current,line=d[route]
+ let mark=route==='example'?d.changes.find(x=>x.rescued).i:d.changes[0].i
+ if(route==='live')mark=line.findIndex(([p,h],i)=>!d.loss[i]||p!==d.loss[i][0]||h.join()!==d.loss[i][1].join())
+ const from=all||mark<0?0:Math.max(0,mark-1)
+ el('switch').innerHTML=['loss','win','example','live'].map((x,i)=>d[x]?'<button class="'+(route===x?'active':'')+'" data-key="'+x+'">'+['1.4','1.3','只改一手','合并版'][i]+'</button>':'').join('')
+ el('timeline').innerHTML='<p class="title"><b>'+names[line.at(-1)[0]]+'头游</b><small>'+(mark<0?'出法与 1.4 相同':'标亮'+(route==='example'?'改的一手':'首次分歧'))+'</small></p>'+
+ (from?'<button id="expand">从开局看前 '+from+' 手</button>':'')+
+ line.slice(from).map(([p,h,r],i)=>'<div class="play '+(i+from===mark?'hot':'')+'"><i>轮 '+r+'</i><b>'+names[p]+'</b>'+cards(h)+'</div>').join('')
+ if(from)el('expand').onclick=()=>{all=true;timeline()}
+ for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>{route=b.dataset.key;all=false;timeline()}
+}
+for(const id of ['level','pos','count','saved'])el(id).onchange=list
+el('pick').onchange=choose
+for(const [id,delta] of [['prev',-1],['next',1]])el(id).onclick=()=>{const s=el('pick');s.selectedIndex=(s.selectedIndex+delta+matches.length)%matches.length;choose()}
+list()
+</script></main></html>
+
+
