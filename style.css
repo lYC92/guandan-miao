@@ -891,3 +891,46 @@ dialog>.comparePass{margin:-6px 0 8px;padding:6px;min-height:32px;color:var(--go
 dialog:has(.coachSteps) .faceup{margin:8px auto}
 dialog:has(.coachSteps) .forecast{margin-bottom:4px}
 @media(max-width:390px){dialog:has(.coachSteps){padding:15px}.coachPoint{padding:8px 10px}.coachSteps{gap:6px}}
+/* Two complete routes through the opening hand */
+.openAgain{color:var(--gold);font-weight:700;min-height:32px}
+dialog:has(.openingNotes){width:min(94vw,475px);padding:16px 18px;max-height:94dvh}
+dialog:has(.openingNotes)>.between{margin-bottom:9px}
+.openingNotes{font-size:14px;line-height:1.5}
+.openFacts,.planTitle,.openCards,.openGroups>div{display:flex;align-items:center;gap:8px}
+.openFacts{justify-content:space-between;flex-wrap:wrap;color:var(--gold);font-size:13px}
+.openFacts span{color:#b9e5d9}
+.openSummary{margin:5px 0 12px;color:#e0f1e7}
+.openPlans{display:grid;gap:10px}
+.openPlan{background:#082e2d8c;border:1px solid #86dbc54d;border-radius:15px;padding:10px 12px 4px}
+.openPlan:first-child{background:#184f42;border-color:#efcb786b}
+.planTitle{font-size:16px;color:#9ef0d5}
+.openPlan:first-child .planTitle{color:var(--gold)}
+.planTitle span{background:#ffda85;color:#174338;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700}
+.planTitle small{font-size:12px;color:#d0e8df;margin-left:auto}
+.openCards{margin:8px 0;font-size:13px}
+.openingNotes .mini{--cw:25px;--ch:37px;--fs:14px;--dx:17px}
+.openingNotes .pip{padding:3px 1px 1px 2px}
+.openPick{color:#fff2c4;min-height:35px;border-radius:11px;border:1px solid #ffda8566;font-weight:bold;flex:none;margin-left:auto;padding:5px 9px;background:#ffdb8410}
+.openRisk{color:#d6e7e1;margin-top:4px;font-size:13px}
+.openRisk b{color:#ffcd98}
+.openingNotes details{color:#d1eede;font-size:13px}
+.openingNotes summary{padding:7px 0;color:#a5e8d7;font-weight:600;cursor:pointer}
+.openGroups>div{padding:5px 0;border-top:1px solid #ffffff1a}
+.openSim{margin-top:4px}
+.openSim summary{color:var(--gold)}
+.openingNotes+button{margin-top:5px}
+@media(max-width:370px){
+ dialog:has(.openingNotes){padding:12px}
+ .planTitle{gap:4px;font-size:14px}
+ .planTitle span{padding:2px 5px}
+ .planTitle span,.planTitle small{font-size:11px}
+ .openPlan{padding:9px 9px 2px}
+ .openCards{font-size:12px;gap:6px}
+ .openingNotes .mini{--cw:23px;--dx:15px;--ch:34px;--fs:13px}
+ .openPick{padding:5px 7px}
+}
+@media(min-width:720px){
+ dialog:has(.openingNotes){width:min(94vw,840px)}
+ .openPlans{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .openingNotes+button{width:210px;margin:0 auto 5px}
+}

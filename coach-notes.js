@@ -178,6 +178,124 @@ const CoachNotes = (G=>{
    return {why,other,team,custom:!!custom,matched:!!matched,error:typeof picked==='string'?picked:null,
      risk:risk(v,a,other,team),next:next(v,a,team,keep)}
  }
- return {title,action,explain}
+ // Reconstruct the post-tribute deal using our own cards only. In a replay
+ // neither later passes nor revealed opponent cards enter the sampler.
+ function opening(v,openingHint){
+   if(G.pending(v))return null
+   const hand=v.hand.concat(v.events.filter(e=>e.seat===v.seat).flatMap(e=>e.cards))
+     .sort((a,b)=>G.rank(a)-G.rank(b)||a%54-b%54||a-b)
+   if(hand.length!==27)return null
+   const leader=v.events[0]?.seat??v.turn
+   const lead={m:v.m,n:4,level:v.level,trump:v.trump,seat:v.seat,turn:v.seat,hand,
+     best:null,events:[],win:null,round:1,done:[],counts:[27,27,27,27],exchange:v.exchange}
+   const wild=c=>G.wildCard(c,v.trump)
+   const big=c=>G.power(G.rank(c),v.trump)>=12
+   const low=a=>!a.bomb&&a.cards.length<=2&&a.value<12&&(a.as[0]<=7||a.as[0]===12)
+   const moves=new Map()
+   // Recompute legal plays after removing a group. Two apparent bombs,
+   // for example, may depend on the very same wild card.
+   function choices(h){
+     const key=h.join(',')
+     if(!moves.has(key))moves.set(key,G.moves({...lead,hand:h}))
+     return moves.get(key)
+   }
+   function pack(h,guard,saveWild=false){
+     const groups=[]
+     while(h.length){
+       const counts=Array(15).fill(0)
+       for(const c of h)counts[G.rank(c)]++
+       let pick,top=-Infinity
+       for(const a of choices(h)){
+         const n=a.cards.length,remaining=counts.slice()
+         for(const c of a.cards)remaining[G.rank(c)]--
+         // Favor using up whole ranks. The reserve plan sets bombs aside
+         // before considering straights and keeps high cards out of kickers.
+         let score=10*n-a.value*.15
+         if(a.bomb){
+           score+=(guard?90:12)+a.bomb
+           if(saveWild)score-=a.cards.filter(wild).length*22
+         }
+         else{
+           score-=a.cards.filter(wild).length*(guard?13:4)
+           if(n>=4)score-=a.cards.filter(big).length*(guard?10:3)
+           if(a.type==='三带二'&&G.power(a.as[3],v.trump)>=12)score-=28
+           for(let r=0;r<15;r++)if(remaining[r]!==counts[r]){
+             if(remaining[r]===1&&counts[r]>1)score-=guard?10:6
+             if(counts[r]>=4&&remaining[r]<4)score-=guard?35:14
+             if(counts[r]===1&&G.power(r,v.trump)<9)score+=4
+           }
+         }
+         if(score>top){top=score;pick=a}
+       }
+       groups.push(pick)
+       h=h.filter(c=>!pick.cards.includes(c))
+     }
+     return groups
+   }
+   // Compare complete partitions, including one that avoids spending
+   // wilds to enlarge bombs. A short hand matters more to the runner.
+   function layout(h,guard){
+     const options=[pack(h,guard),pack(h,!guard,true)]
+     const cost=gs=>gs.reduce((n,g)=>n+1+(low(g)&&g.type==='单张'?0.36:0)-
+       (g.bomb?(guard?1.65:.65)+g.bomb*.04:0),0)
+     return cost(options[0])<=cost(options[1])?options[0]:options[1]
+   }
+   const speed=a=>a.cards.length*6-a.value-(a.bomb?100:0)-(a.type==='三带二'&&G.power(a.as[3],v.trump)>=12?20:0)
+   const support=a=>(a.bomb?150:0)+a.value+3*a.cards.length
+   const compact=groups=>groups.slice().sort((a,b)=>speed(b)-speed(a))
+   const control=groups=>groups.slice().sort((a,b)=>support(a)-support(b))
+   const reserve=layout(hand,true)
+   const rec=leader===v.seat&&v.level<2?(!v.events.length&&openingHint||G.coach(lead)):null
+   const quick=rec?G.verdict(lead,rec.cards):compact(layout(hand,false))[0]
+   // If the coach already prefers shedding a small card, contrast it with
+   // a multi-card lead. Always compare different physical opening plays.
+   const other=a=>!a.bomb&&a.type!==quick.type
+   const run=quick.cards.length>=3
+   const ordered=(run?control(reserve):compact(reserve)).filter(other)
+   const alt=ordered.find(a=>run?low(a):a.cards.length>=3)||
+     ordered.find(a=>!a.cards.some(big))||ordered[0]||control(choices(hand)).find(other)
+   const second=layout(rest(lead,alt),run)
+   function describe(a,remaining,attack){
+     const tail=compact(remaining),groups=[a,...tail]
+     const bombs=tail.filter(g=>g.bomb)
+     const loose=control(tail.filter(g=>low(g)&&g.cards.length===1))
+     const follow=tail.find(g=>!g.bomb&&g.cards.length>=3)||loose[0]||tail[0]
+     const safe=bombs.find(g=>g!==follow)||tail.find(g=>g!==follow&&g.cards.length<=3&&g.value>=12)
+     const keep=safe?'留「'+title(safe)+'」'+(safe.bomb?'抢回牌权。':'争'+safe.type+'。'):''
+     const name=a.bomb?'炸牌开路':attack?(a.cards.length>=3?'成组快走':'抢先试探'):low(a)?'先清小牌':'留力接应'
+     const why=a.bomb?'抢先争取连续领出。':attack?'一次走 '+a.cards.length+' 张，免得以后等不到'+a.type+'。':
+       low(a)?'先清小'+(a.type==='单张'?'单':'对')+'，给搭档跟牌的机会。':'先用'+a.type+'试探，看谁愿意接。'
+     const next=attack?'若能再领出，走「'+title(follow)+'」。':
+       '搭档压住就让他走，拿回牌权再出「'+title(follow)+'」。'
+     const broken=reserve.find(g=>g.bomb&&!a.bomb&&g.cards.some(c=>a.cards.includes(c))&&
+       !bombs.some(b=>b.type===g.type&&b.as[0]===g.as[0]))
+     const risk=broken?'这手会拆掉原本能留的「'+title(broken)+'」，拦对手时少一种选择。':
+       a.cards.some(wild)?'用掉百搭，后面补炸弹或顺子的余地更小。':
+       a.bomb?'开头就交炸弹，对手冲刺时少一次拦截机会。':
+       !attack&&low(a)?'下家容易接走。对手只剩 '+a.cards.length+' 张时，别再送'+a.type+'。':
+       loose.length?'若被压住，单张 '+loose.map(g=>title(g)).join('、')+' 可能难走。':
+       '被压住后，「'+title(follow)+'」可能要等下次领出。'
+     return {name,first:a,groups,why:why+keep,next,risk,loose:loose.length,bombs:bombs.length}
+   }
+   const plans=[describe(quick,layout(rest(lead,quick),!run),run),describe(alt,second,!run)]
+   const team=rec&&G.compare(lead,rec,alt.cards)
+   const sum=ns=>ns.reduce((x,y)=>x+y,0)
+   const simulation=team?{samples:sum(team.samples),wins:[sum(team.wins),sum(team.otherWins)]}:null
+   const [one,two]=plans
+   const strength=one.bombs>=2?'能留 '+one.bombs+' 手炸牌争牌权，可以冲头游。':
+     one.loose>=3?'还剩 '+one.loose+' 张小单，趁早跟出去，给搭档留机会。':
+     one.bombs?'只有一手炸牌，留到对手冲刺时再拦。':
+     '没留炸牌，搭档占先就让牌。'
+   const tradeoff=one.bombs>two.bombs&&two.loose<one.loose?
+     '第二种少留 '+(one.loose-two.loose)+' 张小单，也少 '+(one.bombs-two.bombs)+' 手炸牌。':
+     two.loose<one.loose?'第二种能少留 '+(one.loose-two.loose)+' 张小单。':
+     two.bombs>one.bombs?'第二种多留 '+(two.bombs-one.bombs)+' 手炸牌。':
+     two.groups.length<one.groups.length?'第二种能少分 '+(one.groups.length-two.groups.length)+' 手。':
+     one.groups.length<two.groups.length?'比第二种少分 '+(two.groups.length-one.groups.length)+' 手。':
+     one.loose<two.loose?'比第二种少留 '+(two.loose-one.loose)+' 张小单。':
+     one.first.cards.length>two.first.cards.length?'想先试探下家，可以选第二种。':'下家爱抢小牌时，换第二种试试。'
+   return {hand,leader,plans,simulation,strength,tradeoff,wild:hand.filter(wild).length,jokers:hand.filter(c=>G.rank(c)>12).length}
+ }
+ return {title,action,explain,opening}
 })(typeof module==='undefined'?Game:require('./game.js'))
 if(typeof module!=='undefined')module.exports=CoachNotes

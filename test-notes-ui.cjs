@@ -12,6 +12,7 @@ server.listen(0,'127.0.0.1',async()=>{
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    await page.addInitScript(()=>{
+     localStorage.setItem('autoOpening','off')
      let s=419
      Math.random=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296)
      const wait=window.setTimeout

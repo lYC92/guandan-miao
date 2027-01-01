@@ -7,7 +7,7 @@ server.listen(0,'127.0.0.1',async()=>{
  let browser
  try{
  const url='http://127.0.0.1:'+server.address().port
- browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
  let page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(3500)
  const errors=[]
@@ -21,6 +21,7 @@ server.listen(0,'127.0.0.1',async()=>{
     return start.apply(this,args)
   }
  })
+ await page.addInitScript(()=>localStorage.setItem('autoOpening','off'))
  await page.goto(url)
  const click=id=>page.locator('[data-go="'+id+'"]:visible').last().click()
  const snapshot=name=>page.screenshot({path:name+'.png'})

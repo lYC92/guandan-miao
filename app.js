@@ -17,6 +17,7 @@ const levels=['初级','中级','高级']
 function get(k,def){try{return localStorage.getItem(k)||def}catch{return def}}
 function save(k,val){try{localStorage.setItem(k,val)}catch{}}
 const mode='gd'
+let autoOpening=get('autoOpening','on')==='on',pendingOpening=false,openingReport=null
 let autoExplain=get('autoExplain','off')==='on'
 let level=0,local=null,v=null,sel=[],hint=null,feedback='',review=[],timer,noticeTimer
 const cats=['我','三花','大橘','蓝猫']
@@ -181,11 +182,12 @@ function openSeries(fresh=false){
  home()
  local=stored||G.series(level)
  if(stored)local.level=level
+ pendingOpening=!stored||!!G.pending(local)
  update();if(!stored)TableFX.deal()
 }
 function nextDeal(){
  const next=G.next(local)
- home();local=next;update();TableFX.deal()
+ home();local=next;pendingOpening=true;update();TableFX.deal()
 }
 const grade=()=>G.ranks[v?.trump??12]
 const dealNo=()=>v.series.log.length+(v.win===null?1:0)
@@ -213,6 +215,7 @@ function seriesSummary(){
 }
 function home(){
  TableFX.reset()
+ openingReport=null;pendingOpening=false
  lessonStep=-1
  const stored=savedGame()
  clearTimeout(timer);modal.close();local=v=null;sel=[];hint=null;review=[];feedback=''
@@ -384,7 +387,7 @@ function hand(){
  return '<div class="piles" style="--cols:'+Math.max(1,cols.length)+';--depth:'+layers+'">'+cols.map(cs=>'<div class="pile">'+cs.map(c=>card(c,true)).join('')+'</div>').join('')+'</div>'
 }
 function start(){
- home();local=G.deal(mode,level);update();TableFX.deal()
+ home();local=G.deal(mode,level);pendingOpening=true;update();TableFX.deal()
 }
 function update(){
  v=G.view(local,0)
@@ -399,7 +402,10 @@ function update(){
  }
  if(v.turn===v.seat&&teaching()&&(level===0||autoExplain))hint=advice()
  render()
- if(hint&&autoExplain)explainChoice()
+ const opening=pendingOpening&&!G.pending(v)
+ if(opening)pendingOpening=false
+ if(opening&&autoOpening&&teaching())showOpening()
+ else if(hint&&autoExplain)explainChoice()
 
  if(local&&v.turn!==0){
    const g=local
@@ -560,6 +566,34 @@ function reasoning(n,history=false,pass=false){
    point(alternate,(n.other?wildNote(n.other):'')+n.risk,'risk')+
    point('接下来',n.next)+'</div>'
 }
+function showOpening(){
+ if(!local||lessonStep>=0||G.pending(v))return
+ if(!openingReport)openingReport=CoachNotes.opening(v,hint)
+ if(!openingReport)return
+ const {leader,plans,jokers,wild,simulation}=openingReport
+ const mine=leader===v.seat,live=mine&&!v.events.length
+ const situation=(v.events.length?'开局回看 · ':'')+'打 '+grade()+' · '+who(leader)+'先出'
+ const summary='按第一种分，'+openingReport.strength
+ const decision=mine?openingReport.tradeoff:
+   (G.ally(v,leader)?'搭档占先就别急着压。':'先看能否用同型牌接。')+'以下两招等你能领出时再用。'
+ const panel=plans.map((p,i)=>{
+   const a=p.first
+   const groups=p.groups.map(g=>'<div>'+mini(g.cards)+'<span>'+moveTitle(g)+' '+wildNote(g)+'</span></div>').join('')
+   const pick=live?btn('pickopening-'+i,'选这手','openPick','aria-label="选中第'+(i+1)+'种打法的首手，不出牌"'):''
+   return '<section class="openPlan"><div class="planTitle"><b>'+(i?'二':'一')+' · '+p.name+'</b>'+
+     (!i&&simulation?'<span>首选</span>':'')+'<small>'+p.groups.length+' 手 · '+p.loose+' 张小单</small></div>'+
+     '<div class="openCards">'+mini(a.cards)+'<b>'+(mine?'首出':'领出时出')+' '+moveTitle(a)+'</b>'+pick+'</div>'+
+     '<div>'+wildNote(a)+p.why+p.next+'</div><div class="openRisk"><b>风险</b> '+p.risk+'</div>'+
+     '<details><summary>看 27 张牌怎么分</summary><div class="openGroups">'+groups+'</div></details></section>'
+ }).join('')
+ const sim=simulation?'<details class="openSim"><summary>比较两种首出 · 同牌模拟 '+simulation.samples+' 次</summary>'+
+   '只改变首手，之后按局势继续打。同一批假设手牌里，我方拿头游的次数分别是 '+simulation.wins[0]+' 次和 '+simulation.wins[1]+' 次。样本有限，教练也看牌型和对手打法。</details>':''
+ const explain=live&&autoExplain&&hint
+ popup('喵教练 · 起手分析','<div class="openingNotes"><div class="openFacts"><b>'+situation+'</b><span>'+jokers+' 张王 · '+wild+' 张百搭</span></div>'+
+   '<div class="openSummary">'+summary+decision+'</div><div class="openPlans">'+panel+'</div>'+sim+
+   (teaching()?'<label class="autoExplain"><input type="checkbox" id="autoOpening" '+(autoOpening?'checked':'')+'>初级和中级每副自动分析</label>':'')+
+   '</div>'+btn(explain?'why':'close',explain?'看首手讲解':'回牌桌','primary'))
+}
 function explainChoice(pass=false){
  if(!hint)return
  if(lessonStep>=0){
@@ -656,7 +690,8 @@ function roundBoard(){
  [1,2,3].map(seatBox).join('')+
  '<div class="roundScroll'+(tallest>1?' stacked':'')+'">'+middle+'</div>'+
  '<div class="mySpot"><span>'+(prev?'上轮':'第 '+round+' 轮')+'</span>'+seatBox(0)+'</div>'+
- (events.length?btn('roundlog-0','回看 '+events.length+' 手 '+icon('next'),'tapInfo'+(tallest>2?' folded':''),'aria-label="查看第 '+round+' 轮全部 '+events.length+' 手"'):'')+'</div>'
+ (events.length?btn('roundlog-0','回看 '+events.length+' 手 '+icon('next'),'tapInfo'+(tallest>2?' folded':''),'aria-label="查看第 '+round+' 轮全部 '+events.length+' 手"'):
+   lessonStep<0&&!G.pending(v)&&teaching()?btn('opening','起手分析 '+icon('next'),'tapInfo openAgain'):'')+'</div>'
 }
 function render(){
  const my=v.turn===v.seat&&v.win===null&&(lessonStep<0||!!hint)
@@ -699,7 +734,8 @@ function submit(cs){
 function history(){
  const rounds=[...new Set(v.events.map(e=>e.round))].reverse()
  const first=v.events.findIndex(e=>e.seat===v.seat)
- popup('四家出牌记录',(teaching()&&lessonStep<0&&first>=0?btn('reviewstep-'+first,'逐手复盘我的出牌','soft'):'')+'<div class="log">'+(rounds.map(r=>{
+ const startPlan=lessonStep<0&&!G.pending(v)?btn('opening','起手分析 · 两种打法','soft'):''
+ popup('四家出牌记录',startPlan+(teaching()&&lessonStep<0&&first>=0?btn('reviewstep-'+first,'逐手复盘我的出牌','soft'):'')+'<div class="log">'+(rounds.map(r=>{
    const es=v.events.filter(e=>e.round===r),best=es.findLast(e=>e.cards.length)
    return '<h3 class="sectiontitle">第 '+r+' 轮</h3>'+es.map(e=>actionRow(e,e===best)).join('')
  }).join('')||'还没有人出牌。')+'</div>'+(teaching()?'<p>点一手看讲解。最大标记表示这轮目前最大的牌。</p>':''))
@@ -742,6 +778,11 @@ function answer(n){
  popup(n===left?'记对了！':'再算一次就会了','<p>'+G.ranks[r]+'共 '+total+' 张，手里 '+own+' 张，打出 '+played+' 张。</p><h2 class="gold">'+total+' − '+own+' − '+played+' = '+left+' 张</h2><p>'+trace+'</p><p>'+explanation+'</p>'+btn('close','回牌桌','primary'))
 }
 document.addEventListener('change',e=>{
+ if(e.target.id==='autoOpening'){
+   autoOpening=e.target.checked
+   save('autoOpening',autoOpening?'on':'off')
+   return
+ }
  if(e.target.id!=='autoExplain')return
  autoExplain=e.target.checked
  save('autoExplain',autoExplain?'on':'off')
@@ -772,6 +813,14 @@ document.addEventListener('click',e=>{
  case 'whoQuiz':whoQuiz();break
  case 'guess':guess(+arg);break
  case 'ledger':ledger();break
+ case 'opening':showOpening();break
+ case 'pickopening':{
+   const a=openingReport?.plans[Number(arg)]?.first
+   if(a&&!v.events.length&&!G.pending(v)&&typeof G.verdict(v,a.cards)!=='string'){
+     sel=a.cards.slice();modal.close();render()
+   }
+   break
+ }
  case 'why':explainChoice();break
  case 'ifpass':explainChoice(true);break
  case 'reviewstep':reviewStep(+arg);break

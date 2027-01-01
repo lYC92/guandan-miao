@@ -6,7 +6,7 @@ server.listen(0,'127.0.0.1',async()=>{
  let browser
  try{
  const url='http://127.0.0.1:'+server.address().port
- browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(4000)
  const errors=[]
@@ -17,6 +17,7 @@ server.listen(0,'127.0.0.1',async()=>{
   let seed=830
   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  })
+ await page.addInitScript(()=>localStorage.setItem('autoOpening','off'))
  await page.goto(url)
  const fit=async()=>{
   const overflow=await page.evaluate(()=>{

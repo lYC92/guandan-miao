@@ -6,14 +6,31 @@
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/lYC92/guandan-miao/5ebc775e26f50f423ce8121c0869e9aff6aaf5e6/GuandanMiao-Coach-v1.1.1.apk"><strong>安卓教练版 v1.1.1（APK）</strong></a> ·
-  <a href="https://raw.githubusercontent.com/lYC92/guandan-miao/9103c8c6b2c0ff0de4735ef60b45a8aeab7017cd/GuandanMiao-v1.1.zip"><strong>离线网页 v1.1（ZIP）</strong></a> ·
+  <a href="https://raw.githubusercontent.com/lYC92/guandan-miao/a30eb5574f67fe692ed10582c9253f6a9f93dfe8/GuandanMiao-Coach-v1.2.apk"><strong>安卓教练版 v1.2（APK）</strong></a> ·
+  <a href="https://raw.githubusercontent.com/lYC92/guandan-miao/a30eb5574f67fe692ed10582c9253f6a9f93dfe8/GuandanMiao-v1.2.zip"><strong>离线网页 v1.2（ZIP）</strong></a> ·
   <a href="https://github.com/lYC92/guandan-miao/releases/latest">最新版本</a> ·
   <a href="掼蛋怎么玩.md">玩法说明</a> ·
   <a href="#在电脑上试玩">电脑试玩</a>
 </p>
 
-**安卓安装**　用 Android 8.0 或更高版本打开上方 APK。新版采用独立包名和新签名，安装后点「掼蛋喵·教练版」。可以保留[旧版 v1.0](https://github.com/lYC92/guandan-miao/releases/tag/v1.0)，两版存档互不相通。想继续旧牌局，请保留原应用和数据。
+**安卓安装**　用 Android 8.0 或更高版本打开上方 APK。已安装「掼蛋喵·教练版」v1.1.1 的用户可以直接升级，无需卸载。可以保留[旧版 v1.0](https://github.com/lYC92/guandan-miao/releases/tag/v1.0)，两版存档互不相通。想继续旧牌局，请保留原应用和数据。
+
+## 起手分析 · 先出三带二，还是先出一张 3？
+
+同一副牌，喵教练给两种打法。看图里这副打 2 的牌，手里有一张王和一张百搭。
+
+<p align="center">
+  <img src="docs/readme/opening-v1.2.png" width="330" alt="两种打法分别以三个 4 带一对 7 和单张 3 开局，比较保留的炸牌和小单。">
+</p>
+
+- **先出三个 4 带一对 7**，一次走 5 张。这种分法能留 3 手炸牌争牌权，代价是还有 4 张小单要找机会出。
+- **先出单张 3**，试探下家，给搭档跟牌的机会。按第二种分法只留 1 张小单，也少留了一手炸牌。对手报单时就别再送小单。
+
+初级和中级在每副牌发好、进还贡结束后自动分析。点「看 27 张牌怎么分」查看整副牌，点「选这手」只选中牌，最后由你确认出牌。别人先出时，先看桌面，这两招留到你能领出时再考虑。
+
+在「全部记录」可重看起手分析。取消勾选「初级和中级每副自动分析」就能关闭自动弹窗。高级保留独立挑战，可在记录里主动查看。
+
+你先出时，初级和中级可以展开同牌模拟。两边只固定不同的首手，之后都按局势出牌。分组是可行的理牌示例，实际手数随跟牌和拆牌而变。
 
 ## 喵教练 · 这手为什么要过？
 
@@ -27,7 +44,7 @@
 - 先选自己的牌再点「讲解」，可以比较两种打法。能跟牌时也可以看过牌的代价。
 - 在「全部记录」打开「逐手复盘我的出牌」。用上一手、下一手翻看当时的建议和实际后续。恢复升级赛时会按已保存的牌局重建当时的视角。
 
-**电脑离线玩**　下载上方 ZIP，解压后用浏览器打开 `GuandanMiao-v1.1.html`。网页与安卓教练版采用相同的出牌策略，存档各自独立。
+**电脑离线玩**　下载上方 ZIP，解压后用浏览器打开 `GuandanMiao-v1.2.html`。网页与安卓教练版采用相同的出牌策略，存档各自独立。
 
 ## 换个对手，还这样打吗？
 
@@ -125,10 +142,11 @@ node test-series.cjs
 node test-coach.cjs
 node test-team.cjs
 node test-notes.cjs
+node test-opening.cjs
 node test-room.cjs
 node test-memory.cjs
 ```
 
-运行 `node test-memory-ui.cjs` 可检查记牌挑战的完整流程。界面测试另需 Playwright 和 Chrome，测试脚本默认使用 Windows 的 Chrome 安装路径。
+运行 `node test-opening-ui.cjs` 检查起手分析、选牌和读档，运行 `node test-memory-ui.cjs` 检查记牌挑战。界面测试另需 Playwright 和 Chrome，可设置 `CHROME_PATH` 指向浏览器。
 
 运行 `node test-notes-ui.cjs` 可检查自选牌比较、自动讲解、逐手复盘和存档恢复。可用 `CHROME_PATH` 指定本机 Chrome 或 Chromium 路径。

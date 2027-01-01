@@ -2,7 +2,7 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
 const {execFileSync}=require('node:child_process')
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),path.join(path.dirname(process.execPath),'..')]}))
 const windows=process.platform==='win32'
-const apk=process.argv[2]||'GuandanMiao-v1.1.apk'
+const apk=process.argv[2]||(windows?'GuandanMiao-v1.1.apk':'GuandanMiao-Coach-v1.2.apk')
 const body=execFileSync(windows?'tar.exe':'unzip',[windows?'-xOf':'-p',apk,'assets/game.html'],{maxBuffer:32*1024*1024})
 const bytes=fs.readFileSync(apk)
 const arsc=bytes.indexOf('resources.arsc')-30
@@ -107,6 +107,13 @@ async function main(){
   assert.match(await page.locator('dialog').innerText(),/双上/)
   await click('series')
   await page.setViewportSize({width:390,height:844})
+  assert.equal(await page.locator('dialog[open] .openPlan').count(),2)
+  assert.equal(await page.locator('.openGroups .pip').count(),54)
+  assert.equal(await page.locator('.openPick').count(),2)
+  await click('pickopening-1')
+  assert.equal(await page.evaluate(()=>sel.join()===openingReport.plans[1].first.cards.join()&&!v.events.length),true)
+  await click('clear')
+  console.log('APK opening plans and preview without submission passed')
   await click('why')
   assert.match(await page.locator('.forecast').innerText(),/比较了/)
   assert.match(await page.locator('.coachSteps').innerText(),/为什么这样打[\s\S]+如果[\s\S]+接下来/)

@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 : "${GM_SIGNING_DIR:?Set GM_SIGNING_DIR to the private signing directory outside this repository}"
 tools=${GM_BUILD_TOOLS:-"${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"}
 android=${GM_ANDROID_JAR:-"${ANDROID_HOME:?Set ANDROID_HOME}/platforms/android-35/android.jar"}
-version=1.1.1
-code=10
+version=1.2
+code=11
 package=com.guandanmiao.coach
 cert=e8062da541fc311ad3437731407086a09f45f6047267a2749ec857a06b0cdedb
 out="GuandanMiao-Coach-v$version.apk"

@@ -11,6 +11,7 @@ server.listen(0,'127.0.0.1',async()=>{
  let page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  page.setDefaultTimeout(3500)
  page.on('pageerror',err=>console.error(err))
+ await page.addInitScript(()=>localStorage.setItem('autoOpening','off'))
  await page.goto(url)
  const click=id=>page.locator('[data-go="'+id+'"]').last().click()
  const shot=name=>page.screenshot({path:name+'.png',animations:'disabled',fullPage:true})
@@ -115,6 +116,7 @@ server.listen(0,'127.0.0.1',async()=>{
  const errors=[]
  off.on('pageerror',err=>errors.push(err.message))
  await off.addInitScript(()=>{
+  localStorage.setItem('autoOpening','off')
   const timer=window.setTimeout
   window.setTimeout=(fn,t,...args)=>timer(fn,[850,1010,180].includes(t)?1:t,...args)
  })
