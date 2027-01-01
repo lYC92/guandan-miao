@@ -1,0 +1,3 @@
+72e96cf61804114df9c893f8888550ea61e552cb7121fefcd56882afc8ca6b6e  GuandanMiao-Coach-v1.2.apk
+22d6586c2ef552ad37d4f3bc610e07f6a4be2cf69c85d82c1c4c5f6ff87934b6  GuandanMiao-v1.2.zip
+a8b4f2d21d6150422d5f55d97b8ebe3629b9203be6b92f752e030d3cf58d6cd0  GuandanMiao-v1.2.html
